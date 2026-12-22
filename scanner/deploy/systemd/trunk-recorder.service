@@ -1,0 +1,16 @@
+# Native trunk-recorder (built from source per the trunk-recorder Pi guide).
+#   sudo cp trunk-recorder.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now trunk-recorder
+[Unit]
+Description=trunk-recorder (PSERN SPD dispatch)
+After=network.target
+
+[Service]
+User=pi
+WorkingDirectory=/var/lib/trunk-recorder
+ExecStart=/usr/local/bin/trunk-recorder --config=/var/lib/trunk-recorder/config.json
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,23 @@
+{
+  "name": "stringer-push-server",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Sends STRINGER incident alerts to subscribed phones while the app is closed (Web Push).",
+  "type": "module",
+  "main": "src/server.js",
+  "engines": {
+    "node": ">=20.12"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "generate-keys": "node scripts/generate-vapid-keys.js",
+    "test": "node --test test/*.test.js",
+    "sync-sources": "cp ../sources.js src/sources.cjs"
+  },
+  "dependencies": {
+    "web-push": "^3.6.7"
+  },
+  "devDependencies": {
+    "http_ece": "^1.2.0"
+  }
+}

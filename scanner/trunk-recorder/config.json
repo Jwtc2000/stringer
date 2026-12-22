@@ -1,0 +1,47 @@
+{
+  "ver": 2,
+  "captureDir": "/app/recordings",
+  "tempDir": "/dev/shm",
+  "callTimeout": 3,
+  "logLevel": "info",
+  "frequencyFormat": "mhz",
+  "controlWarnRate": 10,
+  "debugRecorder": false,
+  "sources": [
+    {
+      "driver": "osmosdr",
+      "device": "rtl=psern-a",
+      "center": 852000000,
+      "rate": 2400000,
+      "gain": 40,
+      "ppm": 0,
+      "digitalRecorders": 4
+    },
+    {
+      "driver": "osmosdr",
+      "device": "rtl=psern-b",
+      "center": 853950000,
+      "rate": 2400000,
+      "gain": 40,
+      "ppm": 0,
+      "digitalRecorders": 4
+    }
+  ],
+  "systems": [
+    {
+      "shortName": "psern",
+      "type": "p25",
+      "modulation": "qpsk",
+      "control_channels": [851887500, 852862500, 853825000, 854287500],
+      "talkgroupsFile": "talkgroups.csv",
+      "recordUnknown": false,
+      "hideUnknownTalkgroups": true,
+      "hideEncrypted": true,
+      "compressWav": true,
+      "audioArchive": true,
+      "callLog": true,
+      "minDuration": 1.5,
+      "maxDuration": 120
+    }
+  ]
+}

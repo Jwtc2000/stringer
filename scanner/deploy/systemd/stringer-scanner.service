@@ -1,0 +1,24 @@
+# Run stringer-scanner without Docker (e.g. on a Pi where trunk-recorder is
+# installed natively). Install:
+#   sudo cp stringer-scanner.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now stringer-scanner
+[Unit]
+Description=STRINGER scanner transcription + feed
+After=network-online.target trunk-recorder.service
+Wants=network-online.target
+
+[Service]
+User=pi
+WorkingDirectory=/opt/stringer/scanner
+EnvironmentFile=/opt/stringer/scanner/deploy/.env
+Environment=SCANNER_CAPTURE_DIR=/var/lib/trunk-recorder/recordings
+Environment=SCANNER_DB=/var/lib/stringer-scanner/scanner.db
+Environment=HF_HOME=/var/lib/stringer-scanner/models
+ExecStart=/opt/stringer/scanner/.venv/bin/python -m stringer_scanner run
+Restart=on-failure
+RestartSec=10
+StateDirectory=stringer-scanner
+Nice=5
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,21 @@
+name: Check live feeds
+
+# Manual only: Actions tab → "Check live feeds" → Run workflow.
+# Confirms the Seattle Fire 911 feed and NWS alerts still return data the app
+# can read. The result is on the run's summary page.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node .github/scripts/check-feeds.mjs

@@ -1,0 +1,43 @@
+# SPD scanner pipeline: radio → trunk-recorder → speech-to-text → STRINGER feed.
+#
+#   cd scanner/deploy
+#   cp .env.example .env      # then set SCANNER_API_KEY etc.
+#   docker compose up -d
+#
+# See scanner/SETUP.md for the hardware side.
+services:
+  recorder:
+    image: robotastic/trunk-recorder:latest
+    container_name: trunk-recorder
+    restart: unless-stopped
+    privileged: true
+    user: "1000:1000"
+    devices:
+      - "/dev/bus/usb:/dev/bus/usb:rwm"
+    environment:
+      - TZ=America/Los_Angeles
+    volumes:
+      - ../trunk-recorder/config.json:/app/config.json:ro
+      - ../trunk-recorder/talkgroups.csv:/app/talkgroups.csv:ro
+      - ./data/recordings:/app/recordings
+    working_dir: /app
+    # /dev/shm holds in-progress transmissions; the default 64 MB is plenty.
+
+  scanner:
+    build: ..
+    container_name: stringer-scanner
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      - SCANNER_CAPTURE_DIR=/data/recordings
+      - SCANNER_DB=/data/scanner.db
+    volumes:
+      - ./data:/data
+      - ./models:/models
+    # Only reachable from this machine. Put Tailscale Serve or a Cloudflare
+    # Tunnel in front for HTTPS (STRINGER is served over HTTPS, so the feed
+    # must be too). See SETUP.md, step 6.
+    ports:
+      - "127.0.0.1:8788:8788"
+    depends_on:
+      - recorder

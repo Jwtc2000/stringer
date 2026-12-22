@@ -1,0 +1,2988 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="STRINGER">
+<meta name="theme-color" content="#0e1319">
+<meta name="color-scheme" content="dark">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>STRINGER // SEATTLE</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=Big+Shoulders:opsz,wght@10..72,700;10..72,800;10..72,900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous" defer></script>
+<style>
+/* ─────────────────────────────────────────────────────────────
+   STRINGER//SEA — night-shift UI
+   Wet-asphalt graphite chrome; color is reserved for meaning:
+   sodium = fire, medic = EMS, patrol = police, static = unverified
+   scanner audio, siren = P1 and primary actions.
+   ───────────────────────────────────────────────────────────── */
+:root {
+  --night: #0e1319;
+  --curb: #151c24;
+  --raised: #1c2530;
+  --lift: #243040;
+  --line: #253140;
+  --line-2: #33404f;
+  --ink: #ecf0f3;
+  --ink-2: #a6b1bd;
+  --ink-3: #8592a0;   /* ≥4.5:1 on night, curb and raised */
+  --siren: #ff3b47;
+  --siren-fill: #dc1f2e; /* red behind white text (4.9:1); --siren stays for lights and dots */
+  --sodium: #ff9a3c;
+  --medic: #3fd39b;
+  --patrol: #5ea2ff;
+  --static: #b49cff;
+  --other: #8c98a6;
+  --storm: #e8d06a;   /* weather alerts (NWS) */
+  --cash: #3fd39b;
+  --display: 'Big Shoulders', 'Arial Narrow', 'Helvetica Neue', sans-serif;
+  --text: 'Atkinson Hyperlegible Next', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --nav-h: 58px;
+  --cat: var(--other);
+}
+.cat-fire { --cat: var(--sodium); }
+.cat-medical { --cat: var(--medic); }
+.cat-police { --cat: var(--patrol); }
+.cat-other { --cat: var(--other); }
+.cat-weather { --cat: var(--storm); }
+.is-scanner { --cat: var(--static); }
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; }
+body {
+  font-family: var(--text);
+  font-size: 16px;
+  line-height: 1.4;
+  background: var(--night);
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+}
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; text-align: inherit; }
+a { color: inherit; }
+input, select, textarea { font: inherit; color: inherit; }
+[hidden] { display: none !important; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+:focus { outline: none; }
+:focus-visible { outline: 2px solid var(--patrol); outline-offset: 2px; border-radius: 6px; }
+svg { display: block; }
+.tnum { font-variant-numeric: tabular-nums; }
+
+/* ── HEADER ── */
+.top {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: calc(var(--safe-top) + 8px) 10px 8px 16px;
+  background: var(--night);
+  border-bottom: 1px solid var(--line);
+  position: relative;
+  z-index: 50;
+}
+.wordmark {
+  font-family: var(--display);
+  font-weight: 900;
+  font-size: 27px;
+  line-height: 1;
+  letter-spacing: .035em;
+  font-variation-settings: 'opsz' 72;
+  white-space: nowrap;
+}
+.wordmark span { color: var(--siren); letter-spacing: -.02em; margin: 0 .04em; }
+.top-status {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.icon-btn {
+  width: 44px; height: 44px;
+  display: grid; place-items: center;
+  border-radius: 12px;
+  color: var(--ink-2);
+  flex-shrink: 0;
+}
+.icon-btn svg { width: 22px; height: 22px; }
+.icon-btn:active { background: var(--raised); }
+#bell-btn.on { color: var(--siren); }
+
+/* ── STATUS DOT ── */
+.feed-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--medic); flex-shrink: 0; }
+.feed-dot.loading { background: var(--sodium); animation: blink 1s ease-in-out infinite; }
+.feed-dot.err { background: var(--siren); }
+.feed-dot.warn { background: var(--sodium); }
+@keyframes blink { 50% { opacity: .25; } }
+
+/* ── INSTALL BANNER ── */
+.install-banner {
+  flex-shrink: 0;
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 6px 10px 16px;
+  background: var(--curb);
+  border-bottom: 1px solid var(--line);
+  font-size: 15px; color: var(--ink-2);
+}
+.install-banner > span svg { width: 22px; height: 22px; color: var(--patrol); flex-shrink: 0; }
+.install-banner b { color: var(--ink); }
+.install-banner p { flex: 1; }
+
+/* ── LAYOUT ── */
+.content-area {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  position: relative;
+}
+.panel { display: none; max-width: 640px; margin: 0 auto; padding: 0 16px 32px; }
+.panel.active { display: block; animation: panelIn .18s ease-out; }
+@keyframes panelIn { from { opacity: 0; } to { opacity: 1; } }
+
+.page-head { display: flex; align-items: center; gap: 4px; padding: 20px 0 12px; }
+.page-head .back-btn { margin-left: -12px; }
+.page-title {
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 36px;
+  line-height: 1;
+  letter-spacing: .01em;
+  font-variation-settings: 'opsz' 72;
+}
+.lede { font-size: 16px; color: var(--ink-2); line-height: 1.5; margin-bottom: 18px; max-width: 34em; }
+.hint { font-size: 14px; color: var(--ink-3); line-height: 1.5; margin: 8px 2px 0; }
+.group-title { font-size: 14px; font-weight: 700; color: var(--ink-2); margin: 26px 2px 8px; }
+
+/* ── BUTTONS ── */
+.btn {
+  min-height: 48px;
+  padding: 0 18px;
+  border-radius: 12px;
+  font-size: 16px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-decoration: none;
+  text-align: center;
+  white-space: nowrap;
+  transition: transform .08s, background-color .15s;
+}
+.btn:active { transform: scale(.98); }
+.btn svg { width: 20px; height: 20px; flex-shrink: 0; }
+.btn-primary { background: var(--siren-fill); color: #fff; }
+.btn-light { background: var(--ink); color: var(--night); }
+.btn-quiet { background: var(--lift); color: var(--ink); }
+.btn-line { border: 1px solid var(--line-2); color: var(--ink); }
+.btn-block { display: flex; width: 100%; }
+.btn-sm { min-height: 38px; font-size: 15px; padding: 0 14px; border-radius: 10px; }
+.btn[disabled], .btn.disabled { opacity: .4; pointer-events: none; }
+.text-btn { font-size: 15px; font-weight: 700; color: var(--patrol); padding: 10px 2px; text-decoration: none; display: inline-block; }
+
+/* ── FEED HEAD ── */
+.feed-head {
+  position: sticky; top: 0; z-index: 20;
+  margin: 0 -16px;
+  padding: 12px 16px 10px;
+  background: var(--night);
+  border-bottom: 1px solid transparent;
+  transition: border-color .2s;
+}
+.feed-head.stuck { border-bottom-color: var(--line); }
+.chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; }
+.chips::-webkit-scrollbar { display: none; }
+.chip {
+  flex-shrink: 0;
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line-2);
+  color: var(--ink-2);
+  font-size: 15px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.chip .n { font-size: 14px; font-weight: 600; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.chip .n:empty { display: none; }
+.chip .sw { width: 9px; height: 9px; border-radius: 50%; background: var(--cat); }
+.chip .sw.p1 { background: var(--siren); border-radius: 2px; transform: rotate(45deg); width: 8px; height: 8px; }
+.chip .sw.dash { background: none; border: 1.5px dashed var(--static); width: 10px; height: 10px; }
+.chip.active { background: var(--ink); border-color: var(--ink); color: var(--night); }
+.chip.active .n { color: #565c64; }
+
+.feed-bar { display: flex; align-items: center; gap: 8px; margin-top: 10px; min-height: 36px; }
+.feed-status { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 14px; color: var(--ink-3); }
+.feed-status span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.feed-status.err { color: #ff7a83; }
+.feed-status.warn { color: var(--sodium); }
+.seg {
+  margin-left: auto;
+  display: flex;
+  background: var(--curb);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 2px;
+  flex-shrink: 0;
+}
+.seg button { height: 30px; padding: 0 11px; border-radius: 8px; font-size: 14px; font-weight: 700; color: var(--ink-3); }
+.seg button.on { background: var(--lift); color: var(--ink); }
+.refresh-btn { width: 38px; height: 38px; margin-right: -8px; }
+.refresh-btn.spinning svg { animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── LEAD (the P1 worth chasing) ── */
+.lead {
+  position: relative;
+  margin: 4px 0 18px;
+  padding: 20px 16px 16px;
+  border-radius: 18px;
+  background:
+    radial-gradient(140% 100% at 0% 0%, color-mix(in srgb, var(--cat) 20%, transparent), transparent 62%),
+    var(--curb);
+  border: 1px solid color-mix(in srgb, var(--cat) 40%, var(--line));
+  overflow: hidden;
+  cursor: pointer;
+}
+.lightbar { position: absolute; top: 0; left: 0; right: 0; height: 4px; display: flex; }
+.lightbar i { flex: 1; background: var(--siren); }
+.lightbar i + i { background: var(--lb2, #fff); }
+.lead.cat-police .lightbar { --lb2: var(--patrol); }
+.lead.cat-other .lightbar i:first-child { background: var(--sodium); }
+.lead.fresh .lightbar i { animation: flash 1.1s steps(1, end) 7; }
+.lead.fresh .lightbar i + i { animation-delay: .55s; }
+@keyframes flash { 0% { opacity: 1; } 50% { opacity: .12; } }
+.lead-kicker { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; color: var(--cat); }
+.lead-kicker .src { margin-left: auto; color: var(--ink-3); font-weight: 600; display: inline-flex; align-items: center; gap: 4px; }
+.lead-kicker .src svg { width: 14px; height: 14px; color: var(--medic); }
+.lead-plain { font-size: 15px; color: var(--ink-2); margin: -2px 0 6px; line-height: 1.35; }
+.tag {
+  display: inline-flex; align-items: center;
+  height: 22px; padding: 0 7px;
+  border-radius: 6px;
+  font-size: 13px; font-weight: 700; line-height: 1;
+  white-space: nowrap;
+}
+.tag.p1 { background: var(--siren-fill); color: #fff; }
+.tag.unv { color: var(--static); border: 1.5px dashed var(--static); height: 21px; }
+.tag.emerg { background: rgba(255,59,71,.16); color: #ff7a83; }
+.lead-type {
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 44px;
+  line-height: .92;
+  letter-spacing: .01em;
+  text-transform: uppercase;
+  font-variation-settings: 'opsz' 72;
+  margin: 10px 0 8px;
+  overflow-wrap: anywhere;
+}
+.lead-addr { font-size: 18px; font-weight: 600; }
+.lead-facts { display: flex; gap: 26px; margin: 16px 0 18px; }
+.lead-facts b {
+  display: block;
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 32px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  font-variation-settings: 'opsz' 72;
+}
+.lead-facts span { font-size: 13px; color: var(--ink-3); }
+.lead-actions { display: grid; grid-template-columns: 1.3fr 1fr; gap: 10px; }
+
+.quiet {
+  margin: 4px 0 12px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px dashed var(--line-2);
+  font-size: 15px;
+  color: var(--ink-2);
+  line-height: 1.45;
+}
+.quiet b { color: var(--ink); }
+.quiet.warn { border: 1px solid rgba(255,154,60,.45); background: rgba(255,154,60,.07); }
+.quiet.warn b { color: var(--sodium); }
+
+/* ── CALL ROWS ── */
+.calls { min-height: 120px; }
+.call {
+  display: grid;
+  grid-template-columns: 50px 1fr auto;
+  column-gap: 12px;
+  align-items: center;
+  width: 100%;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+}
+.call:active { background: var(--curb); }
+.call, .lead { position: relative; }
+.call-open { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; text-align: left; letter-spacing: inherit; text-transform: inherit; cursor: pointer; }
+.call-open::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+.call-open:focus-visible { outline: none; }
+.call-open:focus-visible::after { outline: 2px solid var(--patrol); outline-offset: -2px; border-radius: 10px; }
+.call .play-btn, .lead-actions { position: relative; z-index: 1; }
+.call-when { text-align: right; align-self: start; padding-top: 2px; }
+.call-when b { display: block; font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.call-when small { display: block; font-size: 12px; color: var(--ink-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.call-main { min-width: 0; padding-left: 12px; border-left: 3px solid var(--cat); }
+.call-type { font-size: 17px; font-weight: 700; line-height: 1.25; display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.call-plain { font-size: 14px; color: var(--ink-3); line-height: 1.35; margin-top: 1px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.call-src { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; font-weight: 700; color: var(--ink-3); }
+.call-src svg { width: 12px; height: 12px; color: var(--medic); }
+.call-addr { font-size: 15px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+.call-side { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.call-dist { font-size: 15px; font-weight: 700; color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.call-dist.close { color: var(--siren); }
+.call.routine .call-type { font-weight: 600; color: var(--ink-2); font-size: 16px; }
+.call.routine .call-when b { color: var(--ink-2); }
+.call.routine .call-main { border-left-color: color-mix(in srgb, var(--cat) 40%, transparent); }
+.call.big .call-type { color: #fff; }
+.call.is-scanner .call-main { border-left-style: dashed; }
+.call-quote {
+  font-size: 15px; font-style: italic; color: var(--ink); line-height: 1.4;
+  margin-top: 4px;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.call.new { animation: newRow 2.4s ease-out; }
+@keyframes newRow { 0%, 30% { background: color-mix(in srgb, var(--cat) 16%, transparent); } 100% { background: transparent; } }
+
+.play-btn {
+  width: 38px; height: 38px;
+  display: grid; place-items: center;
+  border-radius: 50%;
+  border: 1.5px solid var(--static);
+  color: var(--static);
+  flex-shrink: 0;
+}
+.play-btn svg { width: 16px; height: 16px; }
+.play-btn.playing { background: var(--static); color: var(--night); }
+
+.empty {
+  text-align: center;
+  color: var(--ink-2);
+  font-size: 16px;
+  line-height: 1.5;
+  padding: 36px 20px;
+  border: 1px dashed var(--line-2);
+  border-radius: 14px;
+  margin-top: 8px;
+}
+.empty b { color: var(--ink); display: block; margin-bottom: 4px; }
+.empty .btn { margin-top: 14px; }
+
+/* ── ROW LINKS ── */
+.listen { margin-top: 26px; }
+.row-link {
+  display: flex; align-items: center; gap: 14px;
+  padding: 13px 0;
+  text-decoration: none;
+  border-bottom: 1px solid var(--line);
+  width: 100%;
+}
+.row-link:last-child { border-bottom: 0; }
+.row-link .ri { width: 38px; height: 38px; border-radius: 10px; background: var(--raised); display: grid; place-items: center; color: var(--ink-2); flex-shrink: 0; }
+.row-link .ri svg { width: 20px; height: 20px; }
+.row-link .rt { flex: 1; min-width: 0; }
+.row-link .rt b { display: block; font-size: 16px; font-weight: 700; }
+.row-link .rt small { display: block; font-size: 14px; color: var(--ink-3); margin-top: 1px; }
+.row-link .rx { color: var(--ink-3); }
+.row-link .rx svg { width: 18px; height: 18px; }
+.row-link.off .ri, .row-link.off .rt b { opacity: .55; }
+
+/* ── MAP ── */
+#panel-map.panel.active { display: block; position: absolute; inset: 0; max-width: none; padding: 0; }
+#map { position: absolute; inset: 0; background: #0b1016; }
+.leaflet-container { font-family: var(--text); background: #0b1016; }
+/* OpenStreetMap's light tiles, turned into a dim night map (markers are untouched) */
+#map .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.8) contrast(.92) saturate(.3); }
+.map-hud { position: absolute; top: 12px; left: 12px; right: 12px; z-index: 500; display: flex; pointer-events: none; }
+.hud-pill {
+  pointer-events: auto;
+  display: flex; align-items: center; gap: 8px;
+  max-width: 100%;
+  padding: 9px 14px;
+  border-radius: 999px;
+  background: rgba(21,28,36,.9);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  border: 1px solid var(--line);
+  font-size: 14px; font-weight: 600; color: var(--ink-2);
+}
+.hud-pill #map-status { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hud-pill #map-count { color: var(--ink); white-space: nowrap; }
+.hud-pill #map-count:not(:empty)::before { content: ''; display: inline-block; width: 1px; height: 12px; background: var(--line-2); margin: 0 8px 0 2px; vertical-align: -1px; }
+.map-legend {
+  position: absolute; left: 12px; bottom: 14px; z-index: 500;
+  display: flex; flex-wrap: wrap; gap: 6px 12px;
+  max-width: calc(100% - 92px);
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: rgba(21,28,36,.9);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  border: 1px solid var(--line);
+  font-size: 13px; font-weight: 600; color: var(--ink-2);
+}
+.map-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.map-legend i { width: 9px; height: 9px; border-radius: 50%; background: var(--cat); }
+.map-legend .is-scanner i { background: none; border: 1.5px dashed var(--static); }
+.map-legend .lg-p1 i { background: var(--siren); box-shadow: 0 0 0 2px rgba(255,59,71,.35); }
+.locate-btn {
+  position: absolute; right: 12px; bottom: 34px; z-index: 500;
+  width: 50px; height: 50px;
+  display: grid; place-items: center;
+  border-radius: 14px;
+  background: rgba(21,28,36,.92);
+  border: 1px solid var(--line);
+  color: var(--patrol);
+}
+.locate-btn svg { width: 24px; height: 24px; }
+.leaflet-control-attribution {
+  background: rgba(14,19,25,.7) !important; color: var(--ink-3) !important;
+  font-size: 10px !important; padding: 1px 6px !important; border-radius: 6px 0 0 0;
+}
+.leaflet-control-attribution a { color: var(--ink-3) !important; }
+.mk-wrap { background: none; border: 0; }
+.mk { display: block; width: 100%; height: 100%; border-radius: 50%; background: var(--cat); box-shadow: 0 0 0 2px rgba(14,19,25,.9); }
+.mk.routine { opacity: .6; }
+.mk.p1 { background: var(--siren); box-shadow: 0 0 0 2px #0e1319, 0 0 0 4px var(--siren), 0 0 16px 4px rgba(255,59,71,.55); }
+.mk.is-scanner { background: rgba(180,156,255,.18); border: 2px dashed var(--static); box-shadow: none; }
+.me-dot { width: 100%; height: 100%; border-radius: 50%; background: var(--patrol); border: 3px solid #fff; box-shadow: 0 0 0 6px rgba(94,162,255,.25); }
+
+/* ── FORMS ── */
+.field { display: block; margin-bottom: 14px; }
+.field > span { display: block; font-size: 14px; font-weight: 700; color: var(--ink-2); margin-bottom: 6px; }
+.field input, .field select, .field textarea {
+  width: 100%;
+  min-height: 48px;
+  padding: 11px 13px;
+  font-size: 17px;
+  background: var(--curb);
+  border: 1px solid var(--line-2);
+  border-radius: 12px;
+  outline: none;
+  -webkit-appearance: none; appearance: none;
+  transition: border-color .15s;
+}
+.field input::placeholder, .field textarea::placeholder { color: var(--ink-3); }
+.field input:focus, .field select:focus, .field textarea:focus { border-color: var(--patrol); }
+.field textarea { resize: none; min-height: 96px; line-height: 1.45; }
+.field select {
+  padding-right: 38px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1 1l6 6 6-6' stroke='%23a6b1bd' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 14px center;
+  text-overflow: ellipsis;
+}
+.field input[type=time] { min-width: 0; }
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.field-row.price { grid-template-columns: 1fr 110px; }
+.field-row > .field { min-width: 0; }
+.card { background: var(--curb); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-bottom: 18px; }
+.card .field input, .card .field select, .card .field textarea { background: var(--night); }
+.card-title { font-size: 18px; font-weight: 700; margin-bottom: 14px; }
+
+.from-call {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 4px 10px 14px; margin-bottom: 16px;
+  border-radius: 12px; background: var(--curb);
+  border-left: 3px solid var(--cat);
+  font-size: 15px; color: var(--ink-2);
+}
+.from-call b { color: var(--ink); }
+.from-call > span { flex: 1; min-width: 0; }
+.from-call .icon-btn { width: 40px; height: 40px; }
+
+details.me { margin: 4px 0 16px; border: 1px solid var(--line); border-radius: 12px; padding: 0 14px; }
+details.me summary { list-style: none; display: flex; align-items: center; gap: 8px; min-height: 50px; font-size: 15px; font-weight: 700; color: var(--ink-2); cursor: pointer; }
+details.me summary::-webkit-details-marker { display: none; }
+details.me summary small { font-weight: 600; color: var(--ink-3); margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 55%; }
+details.me[open] summary { margin-bottom: 4px; }
+
+.pitch-preview {
+  margin-top: 22px;
+  border-radius: 16px;
+  background: var(--curb);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.pp-subject { padding: 14px 16px; border-bottom: 1px solid var(--line); font-size: 15px; font-weight: 700; line-height: 1.35; }
+#pitch-output {
+  padding: 14px 16px 18px;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--ink-2);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 46vh;
+  overflow-y: auto;
+}
+.pitch-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0 10px; }
+.pitch-actions > * { flex: 1 1 calc(50% - 5px); }
+
+/* ── LOG ── */
+.earnings { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 14px 18px; padding: 4px 0 20px; }
+.earn-total b {
+  display: block;
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 58px;
+  line-height: .9;
+  color: var(--cash);
+  font-variant-numeric: tabular-nums;
+  font-variation-settings: 'opsz' 72;
+}
+.earn-total small { font-size: 14px; color: var(--ink-3); }
+.earn-stats { margin-left: auto; display: grid; grid-template-columns: repeat(3, auto); gap: 16px; text-align: right; padding-bottom: 4px; }
+.earn-stats b { display: block; font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.earn-stats span { font-size: 12px; color: var(--ink-3); white-space: nowrap; }
+.log-row { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 6px 10px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.log-row .lr-main { min-width: 0; }
+.log-row .lr-main b { display: block; font-size: 16px; font-weight: 700; line-height: 1.3; }
+.log-row .lr-meta { display: flex; gap: 4px 10px; flex-wrap: wrap; font-size: 14px; color: var(--ink-3); margin-top: 3px; }
+.log-row .out { font-weight: 700; color: var(--ink-3); }
+.log-row .out.sold { color: var(--cash); }
+.log-row .out.pitching { color: var(--sodium); }
+.log-row .lr-amt { font-size: 17px; font-weight: 700; color: var(--cash); font-variant-numeric: tabular-nums; }
+.log-row .lr-del { width: 40px; height: 40px; color: var(--ink-3); margin-right: -8px; }
+.log-row .lr-del svg { width: 18px; height: 18px; }
+
+/* ── MENU / SETTINGS ── */
+.group { background: var(--curb); border: 1px solid var(--line); border-radius: 16px; padding: 0 16px; }
+.group.pad { padding: 16px; }
+.group > * + * { border-top: 1px solid var(--line); }
+.group.pad > * + * { border-top: 0; }
+.group .row-link { border-bottom: 0; }
+.menu-row { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 64px; padding: 10px 0; }
+.menu-row .ri { width: 38px; height: 38px; border-radius: 10px; background: var(--raised); display: grid; place-items: center; color: var(--ink-2); flex-shrink: 0; }
+.menu-row .ri svg { width: 20px; height: 20px; }
+.menu-row .rt { flex: 1; min-width: 0; }
+.menu-row .rt b { display: block; font-size: 17px; font-weight: 700; }
+.menu-row .rt small { display: block; font-size: 14px; color: var(--ink-3); margin-top: 1px; }
+.menu-row .rt small.on { color: var(--medic); }
+.menu-row .chev { color: var(--ink-3); }
+.menu-row .chev svg { width: 18px; height: 18px; }
+
+.switch-row { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 64px; padding: 10px 0; }
+.switch-row .rt { flex: 1; min-width: 0; }
+.switch-row .rt b { display: block; font-size: 17px; font-weight: 700; }
+.switch-row .rt small { display: block; font-size: 14px; color: var(--ink-3); margin-top: 2px; line-height: 1.35; }
+.switch { width: 50px; height: 30px; border-radius: 999px; background: var(--line-2); position: relative; flex-shrink: 0; transition: background-color .18s; }
+.switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform .18s; box-shadow: 0 1px 3px rgba(0,0,0,.4); }
+.switch-row.on .switch { background: var(--medic); }
+.switch-row.on .switch::after { transform: translateX(20px); }
+.select-row { display: flex; align-items: center; gap: 12px; min-height: 64px; }
+.select-row > span { flex: 1; font-size: 17px; font-weight: 700; }
+.select-row select {
+  min-height: 42px; padding: 0 34px 0 12px; border-radius: 10px;
+  background: var(--raised); border: 1px solid var(--line-2); font-size: 16px; font-weight: 600;
+  -webkit-appearance: none; appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23a6b1bd' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 12px center;
+}
+.quiet-row { display: flex; align-items: center; gap: 10px; padding: 12px 0 14px; }
+.quiet-row input {
+  flex: 1; min-width: 0; min-height: 44px; padding: 0 12px;
+  background: var(--raised); border: 1px solid var(--line-2); border-radius: 10px;
+  font-size: 16px; -webkit-appearance: none; appearance: none;
+}
+.quiet-row span { color: var(--ink-3); font-size: 15px; }
+
+.note {
+  font-size: 15px; line-height: 1.45;
+  padding: 12px 14px; margin-bottom: 12px;
+  border-radius: 12px;
+  background: var(--curb);
+  border: 1px solid var(--line);
+  color: var(--ink-2);
+}
+.note.ok { border-color: rgba(63,211,155,.4); color: var(--medic); background: rgba(63,211,155,.06); }
+.note.warn { border-color: rgba(255,154,60,.4); color: var(--sodium); background: rgba(255,154,60,.06); }
+.note.err { border-color: rgba(255,59,71,.45); color: #ff7a83; background: rgba(255,59,71,.07); }
+.group.pad .note { background: var(--night); }
+.group.pad .note.ok, .group.pad .note.warn, .group.pad .note.err { background: transparent; }
+.group.pad .field input { background: var(--night); }
+
+.about { font-size: 14px; color: var(--ink-3); line-height: 1.55; margin: 22px 2px 0; }
+.about b { color: var(--ink-2); font-weight: 700; }
+
+/* ── DESKS ── */
+.desk { background: var(--curb); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-bottom: 12px; }
+.desk-head { display: flex; align-items: baseline; gap: 10px; }
+.desk-name { font-family: var(--display); font-weight: 800; font-size: 30px; line-height: 1; font-variation-settings: 'opsz' 72; }
+.desk-net { font-size: 14px; font-weight: 700; color: var(--ink-3); }
+.desk-note { font-size: 15px; color: var(--ink-2); margin: 6px 0 12px; }
+.desk-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; margin-bottom: 14px; }
+.desk-facts dt { font-size: 13px; color: var(--ink-3); }
+.desk-facts dd { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.desk-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* ── GEAR ── */
+.check-row { display: flex; align-items: flex-start; gap: 14px; width: 100%; padding: 13px 0; }
+.check-row .box { width: 26px; height: 26px; border-radius: 8px; border: 2px solid var(--line-2); flex-shrink: 0; display: grid; place-items: center; margin-top: 1px; color: var(--night); }
+.check-row .box svg { width: 16px; height: 16px; opacity: 0; stroke-width: 3; }
+.check-row.done .box { background: var(--medic); border-color: var(--medic); }
+.check-row.done .box svg { opacity: 1; }
+.check-row .rt { flex: 1; }
+.check-row .rt b { display: block; font-size: 16px; font-weight: 700; line-height: 1.35; }
+.check-row .rt small { display: block; font-size: 14px; color: var(--ink-3); margin-top: 2px; line-height: 1.4; }
+.check-row.done.strike .rt b { color: var(--ink-3); text-decoration: line-through; }
+.check-row.fixed { cursor: default; }
+
+/* ── SHEET ── */
+.scrim { position: fixed; inset: 0; z-index: 900; background: rgba(4,7,10,.62); opacity: 0; pointer-events: none; transition: opacity .2s; }
+.scrim.open { opacity: 1; pointer-events: auto; }
+.sheet {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 901;
+  max-width: 640px; margin: 0 auto;
+  max-height: 90vh; max-height: 90dvh;
+  overflow-y: auto; overscroll-behavior: contain;
+  background: var(--raised);
+  border-radius: 22px 22px 0 0;
+  border-top: 1px solid var(--line-2);
+  padding: 8px 18px calc(var(--safe-bottom) + 18px);
+  transform: translateY(105%);
+  transition: transform .26s cubic-bezier(.2,.8,.2,1), visibility 0s linear .26s;
+  visibility: hidden;
+}
+.sheet.open { transform: none; visibility: visible; transition: transform .26s cubic-bezier(.2,.8,.2,1); }
+.sheet.dragging { transition: none; }
+.grab { width: 42px; height: 5px; border-radius: 3px; background: var(--line-2); margin: 2px auto 14px; }
+.sh-kicker { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; color: var(--cat); }
+.sh-kicker .sw { width: 9px; height: 9px; border-radius: 50%; background: var(--cat); }
+.sh-title {
+  font-family: var(--display); font-weight: 800; font-size: 38px; line-height: .95;
+  text-transform: uppercase; letter-spacing: .01em; font-variation-settings: 'opsz' 72;
+  margin: 10px 0 6px; overflow-wrap: anywhere;
+}
+.sh-addr { font-size: 18px; font-weight: 600; }
+.sh-plain { font-size: 16px; color: var(--ink-2); line-height: 1.4; margin: -2px 0 6px; }
+.sh-source { display: flex; gap: 10px; align-items: flex-start; margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: var(--lift); font-size: 14px; color: var(--ink-2); line-height: 1.45; }
+.sh-source svg { width: 18px; height: 18px; flex-shrink: 0; margin-top: 1px; color: var(--medic); }
+.sh-source b { display: block; color: var(--ink); font-weight: 700; }
+.sh-quote { margin: 14px 0 0; padding: 2px 0 2px 14px; border-left: 3px dashed var(--static); font-size: 17px; font-style: italic; line-height: 1.45; }
+.sh-warn { margin-top: 12px; font-size: 14px; color: var(--static); line-height: 1.45; }
+.facts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; margin: 18px 0 20px; padding: 14px 0; border-top: 1px solid var(--line-2); border-bottom: 1px solid var(--line-2); }
+.facts dt { font-size: 13px; color: var(--ink-3); }
+.facts dd { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.sh-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 10px; }
+.sh-grid .btn { padding: 0 8px; }
+.sh-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 8px; min-height: 44px; }
+.sh-foot small { font-size: 13px; color: var(--ink-3); }
+
+/* ── TOAST ── */
+.toast {
+  position: fixed; left: 50%; z-index: 950;
+  bottom: calc(var(--nav-h) + var(--safe-bottom) + 14px);
+  transform: translate(-50%, 16px);
+  opacity: 0; pointer-events: none;
+  display: flex; align-items: center; gap: 14px;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: var(--ink); color: var(--night);
+  font-size: 15px; font-weight: 700;
+  box-shadow: 0 8px 30px rgba(0,0,0,.45);
+  transition: opacity .2s, transform .2s;
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+.toast button { color: #1f5fd1; font-weight: 700; padding: 4px 0; }
+
+/* ── BOTTOM NAV ── */
+.bottom-nav {
+  flex-shrink: 0;
+  display: flex;
+  background: var(--curb);
+  border-top: 1px solid var(--line);
+  padding-bottom: var(--safe-bottom);
+  position: relative;
+  z-index: 60;
+}
+.nav-btn {
+  flex: 1;
+  height: var(--nav-h);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  color: var(--ink-3);
+  font-size: 12px; font-weight: 700;
+  position: relative;
+  min-width: 0;
+}
+.nav-btn svg { width: 25px; height: 25px; }
+.nav-btn.active { color: var(--ink); }
+.nav-btn.active::before { content: ''; position: absolute; top: -1px; left: 32%; right: 32%; height: 3px; border-radius: 0 0 3px 3px; background: var(--siren); }
+.nav-btn .ping { position: absolute; top: 9px; left: calc(50% + 9px); width: 9px; height: 9px; border-radius: 50%; background: var(--siren); box-shadow: 0 0 0 2px var(--curb); display: none; }
+.nav-btn.has-new .ping { display: block; }
+
+@media (min-width: 700px) {
+  .lead-type { font-size: 52px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* ── WIDE SCREENS: keep header and nav lined up with the 640px column ── */
+@media (min-width: 700px) {
+  .top { padding-left: calc(50vw - 320px); padding-right: calc(50vw - 326px); }
+  .bottom-nav { padding-left: calc(50vw - 320px); padding-right: calc(50vw - 320px); }
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wordmark" aria-label="Stringer Seattle">STRINGER<span>//</span>SEA</div>
+  <div class="top-status" title="Live feed status"><span class="feed-dot loading" id="top-dot"></span><span id="clock"></span></div>
+  <button class="icon-btn" id="bell-btn" aria-label="Alerts" onclick="switchTab('alerts')"></button>
+</header>
+
+<aside class="install-banner" id="install-banner" aria-label="Install STRINGER" hidden>
+  <span data-ico="share"></span>
+  <p><b>Install STRINGER.</b> Tap Share, then Add to Home Screen, for full screen and alerts.</p>
+  <button class="icon-btn" id="install-close" aria-label="Dismiss" data-ico="x"></button>
+</aside>
+
+<main class="content-area" id="content">
+
+  <!-- ══ LIVE ══ -->
+  <section id="panel-feed" class="panel active" aria-label="Live calls">
+    <h1 class="sr-only">Live calls</h1>
+    <div class="feed-head" id="feed-head">
+      <div class="chips" id="filter-chips" role="group" aria-label="Filter calls">
+        <button class="chip filter-btn active" data-filter="all">All <span class="n"></span></button>
+        <button class="chip filter-btn" data-filter="priority1"><i class="sw p1"></i>P1 <span class="n"></span></button>
+        <button class="chip filter-btn cat-fire" data-filter="fire"><i class="sw"></i>Fire <span class="n"></span></button>
+        <button class="chip filter-btn cat-police" data-filter="police"><i class="sw"></i>Police <span class="n"></span></button>
+        <button class="chip filter-btn cat-medical" data-filter="medical"><i class="sw"></i>EMS <span class="n"></span></button>
+        <button class="chip filter-btn cat-weather" data-filter="weather" id="chip-weather" hidden><i class="sw"></i>Weather <span class="n"></span></button>
+        <button class="chip filter-btn is-scanner" data-filter="scanner" id="chip-scanner" hidden><i class="sw dash"></i>Scanner <span class="n"></span></button>
+      </div>
+      <div class="feed-bar">
+        <div class="feed-status" id="feed-status"><span class="feed-dot loading" id="feed-dot"></span><span id="feed-status-text">Checking Seattle Fire 911…</span></div>
+        <div class="seg" role="group" aria-label="Sort calls">
+          <button data-sort="newest">Newest</button><button data-sort="nearest">Nearest</button>
+        </div>
+        <button class="icon-btn refresh-btn" id="refresh-btn" aria-label="Refresh now" onclick="refreshAll()" data-ico="refresh"></button>
+      </div>
+    </div>
+
+    <div id="lead-slot"></div>
+    <div id="incident-list" class="calls"><div class="empty">Loading live calls…</div></div>
+
+    <div class="listen">
+      <h2 class="group-title">Hear it first</h2>
+      <a class="row-link" href="https://www.broadcastify.com/listen/ctid/2437" target="_blank" rel="noopener">
+        <span class="ri" data-ico="radio"></span>
+        <span class="rt"><b>Seattle police and fire radio</b><small>Live streams on Broadcastify</small></span>
+        <span class="rx" data-ico="ext"></span>
+      </a>
+      <a class="row-link" href="https://citizen.com" target="_blank" rel="noopener">
+        <span class="ri" data-ico="bell"></span>
+        <span class="rt"><b>Citizen</b><small>Crowd-sourced 911 alerts</small></span>
+        <span class="rx" data-ico="ext"></span>
+      </a>
+    </div>
+  </section>
+
+  <!-- ══ MAP ══ -->
+  <section id="panel-map" class="panel" aria-label="Map">
+    <h1 class="sr-only">Map of live calls</h1>
+    <div id="map"></div>
+    <div class="map-hud">
+      <div class="hud-pill"><span class="feed-dot" id="map-dot"></span><span id="map-status">Waiting for location…</span><span id="map-count" class="tnum"></span></div>
+    </div>
+    <div class="map-legend" aria-hidden="true">
+      <span class="lg-p1"><i></i>P1</span>
+      <span class="cat-fire"><i></i>Fire</span>
+      <span class="cat-police"><i></i>Police</span>
+      <span class="cat-medical"><i></i>EMS</span>
+      <span class="cat-other"><i></i>Other</span>
+      <span class="is-scanner" id="legend-scanner" hidden><i></i>Scanner</span>
+    </div>
+    <button class="locate-btn" id="locate-btn" aria-label="Center on my location" onclick="centerOnMe()" data-ico="locate"></button>
+  </section>
+
+  <!-- ══ PITCH ══ -->
+  <section id="panel-pitch" class="panel" aria-label="Pitch builder">
+    <div class="page-head"><h1 class="page-title">Pitch</h1></div>
+    <p class="lede">Build it, send it, then call the desk while it lands. A call gets an answer faster than an inbox.</p>
+
+    <div class="from-call" id="pitch-from" hidden></div>
+
+    <label class="field"><span>What happened</span>
+      <select id="incident-type">
+        <option>Structure Fire</option>
+        <option>Vehicle Accident / Multi-Car</option>
+        <option>Police Chase / Pursuit</option>
+        <option>Officer Involved Shooting</option>
+        <option>Fatal Accident</option>
+        <option>Shooting / Gun Violence</option>
+        <option>Hazmat / Chemical Spill</option>
+        <option>Major Fire / Wildfire</option>
+        <option>Building Collapse</option>
+        <option>Protest / Civil Unrest</option>
+        <option>Flooding / Weather Event</option>
+        <option>Other Breaking News</option>
+      </select>
+    </label>
+    <label class="field"><span>Where</span>
+      <input type="text" id="pitch-location" placeholder="3rd Ave &amp; Pike St, Downtown" autocomplete="off">
+    </label>
+    <div class="field-row">
+      <label class="field"><span>When</span><input type="time" id="pitch-time"></label>
+      <label class="field"><span>Footage</span>
+        <select id="pitch-format">
+          <option>4K ProRes Log (iPhone Pro)</option>
+          <option>4K H.265 HDR</option>
+          <option>4K 120fps Slow Motion</option>
+          <option>Mixed — 4K + Slo-Mo</option>
+        </select>
+      </label>
+    </div>
+    <label class="field"><span>What you shot</span>
+      <textarea id="pitch-desc" placeholder="Three-alarm fire, two ladder trucks on scene, flames through the roof. One person taken to Harborview."></textarea>
+    </label>
+    <label class="field"><span>Send to</span><select id="pitch-station"></select></label>
+
+    <details class="me" id="pitch-me">
+      <summary>Your name and contact <small id="me-summary"></small></summary>
+      <label class="field"><span>Name</span><input type="text" id="pitch-name" placeholder="Full name" autocomplete="name"></label>
+      <label class="field"><span>Phone or email</span><input type="text" id="pitch-contact" placeholder="206-555-0100 or you@example.com" autocomplete="tel"></label>
+    </details>
+
+    <button class="btn btn-primary btn-block" id="build-pitch" onclick="buildPitch()">Build pitch</button>
+
+    <div id="pitch-result" hidden>
+      <div class="pitch-preview">
+        <div class="pp-subject" id="pitch-subject"></div>
+        <div id="pitch-output"></div>
+      </div>
+      <div class="pitch-actions" id="pitch-actions">
+        <button class="btn btn-light" id="share-btn" onclick="sharePitch()"><span data-ico="share"></span>Share</button>
+        <button class="btn btn-quiet" id="copy-btn" onclick="copyPitch()"><span data-ico="copy"></span><span>Copy</span></button>
+        <a class="btn btn-quiet" id="email-btn"><span data-ico="mail"></span>Email</a>
+        <a class="btn btn-primary" id="call-desk-btn"><span data-ico="phone"></span><span>Call desk</span></a>
+      </div>
+      <button class="btn btn-line btn-block" onclick="logFromPitch()">Log this shoot</button>
+    </div>
+  </section>
+
+  <!-- ══ LOG ══ -->
+  <section id="panel-log" class="panel" aria-label="Shoot log">
+    <div class="page-head"><h1 class="page-title">Log</h1></div>
+
+    <div class="earnings" id="earnings-strip">
+      <div class="earn-total"><b id="earnings-total">$0</b><small>earned all time</small></div>
+      <div class="earn-stats">
+        <div><b id="earn-month">$0</b><span>this month</span></div>
+        <div><b id="shoot-count">0</b><span>shoots</span></div>
+        <div><b id="sold-count">0</b><span>sold</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="card-title">Log a shoot</h2>
+      <label class="field"><span>What you shot</span>
+        <input type="text" id="log-incident" placeholder="Structure fire, 12th &amp; Jackson" autocomplete="off">
+      </label>
+      <div class="field-row price">
+        <label class="field"><span>Outcome</span>
+          <select id="log-outcome">
+            <option>Filmed — pitching now</option>
+            <option>Sold to KIRO 7</option>
+            <option>Sold to KING 5</option>
+            <option>Sold to KOMO 4</option>
+            <option>Sold to KCPQ Q13</option>
+            <option>Sold to AP / Reuters</option>
+            <option>Station declined</option>
+            <option>Scene cleared — no footage</option>
+            <option>Not newsworthy — passed</option>
+          </select>
+        </label>
+        <label class="field"><span>Paid ($)</span><input type="number" id="log-price" placeholder="0" min="0" inputmode="decimal"></label>
+      </div>
+      <button class="btn btn-primary btn-block" onclick="addLog()">Add to log</button>
+    </div>
+
+    <div id="log-list"></div>
+    <button class="btn btn-line btn-block" id="export-btn" onclick="exportLog()" style="margin-top:18px" hidden><span data-ico="download"></span>Export as CSV</button>
+  </section>
+
+  <!-- ══ MORE ══ -->
+  <section id="panel-more" class="panel" aria-label="More">
+    <div class="page-head"><h1 class="page-title">More</h1></div>
+    <div class="group">
+      <button class="menu-row" data-open="alerts"><span class="ri" data-ico="bell"></span><span class="rt"><b>Alerts</b><small id="more-alerts-sub"></small></span><span class="chev" data-ico="chev"></span></button>
+      <button class="menu-row" data-open="stations"><span class="ri" data-ico="tv"></span><span class="rt"><b>Assignment desks</b><small>Who buys, what they pay, when to call</small></span><span class="chev" data-ico="chev"></span></button>
+      <button class="menu-row" data-open="scanner"><span class="ri" data-ico="radio"></span><span class="rt"><b>My scanner</b><small id="more-scanner-sub"></small></span><span class="chev" data-ico="chev"></span></button>
+      <button class="menu-row" data-open="gear"><span class="ri" data-ico="bag"></span><span class="rt"><b>Gear checklist</b><small id="more-gear-sub"></small></span><span class="chev" data-ico="chev"></span></button>
+      <button class="menu-row" data-open="resources"><span class="ri" data-ico="link"></span><span class="rt"><b>Links</b><small>City data, official updates, radio, footage, your rights</small></span><span class="chev" data-ico="chev"></span></button>
+    </div>
+    <p class="about"><b>Where calls come from.</b> Fire and EMS calls are Seattle Fire’s official 911 dispatch log on data.seattle.gov, a few minutes behind real time. A dispatch shows units were sent, not what they found. Weather alerts come from the National Weather Service. Seattle police took their public feed private in 2026, so police radio appears only from your own scanner, marked unverified. Times are Seattle time.</p>
+  </section>
+
+  <!-- ══ ALERTS ══ -->
+  <section id="panel-alerts" class="panel" aria-label="Alerts">
+    <div class="page-head"><button class="icon-btn back-btn" onclick="switchTab('more')" aria-label="Back" data-ico="back"></button><h1 class="page-title">Alerts</h1></div>
+
+    <div class="note" id="alert-status">Checking notification support…</div>
+    <button class="btn btn-primary btn-block" id="alerts-toggle-btn" onclick="toggleAlertsEnabled()">Turn on alerts</button>
+    <p class="hint">While STRINGER is open it checks the feed every 2 minutes and notifies you about new calls that match these rules. With a push server connected, the same rules reach you when the app is closed.<span id="ios-install-note" hidden> On iPhone, add STRINGER to your Home Screen first: tap Share, then Add to Home Screen.</span></p>
+
+    <h2 class="group-title">Alert me about</h2>
+    <div class="group">
+      <button class="switch-row" role="switch" data-pref="fire" onclick="togglePref('fire', this)"><span class="rt"><b>Fire</b><small>Building, car, brush and trash fires</small></span><span class="switch"></span></button>
+      <button class="switch-row" role="switch" data-pref="police" onclick="togglePref('police', this)"><span class="rt"><b>Police and violence</b><small>Scenes of violence from Seattle Fire, plus police calls from your scanner</small></span><span class="switch"></span></button>
+      <button class="switch-row" role="switch" data-pref="medical" onclick="togglePref('medical', this)"><span class="rt"><b>EMS</b><small>High volume, and rarely sellable</small></span><span class="switch"></span></button>
+      <button class="switch-row" role="switch" data-pref="scanner" onclick="togglePref('scanner', this)"><span class="rt"><b>My scanner (unverified)</b><small>Transcribed SPD dispatch that matches these rules. Push while closed needs the scanner added to your push server.</small></span><span class="switch"></span></button>
+      <button class="switch-row" role="switch" data-pref="p1Only" onclick="togglePref('p1Only', this)"><span class="rt"><b>P1 calls only</b><small>Just the big ones: building fires, major violence, rescues, mass-casualty calls</small></span><span class="switch"></span></button>
+    </div>
+    <p class="hint">P1 calls that aren’t fire, police or EMS, like extrications, water rescues and major gas leaks, always alert. Routine alarms and crashes don’t.</p>
+
+    <h2 class="group-title">Distance</h2>
+    <div class="group">
+      <label class="select-row"><span>Only alert within</span>
+        <select id="pref-radius" onchange="setRadius(this.value)">
+          <option value="0">Any distance</option>
+          <option value="1">1 mile</option>
+          <option value="3">3 miles</option>
+          <option value="5">5 miles</option>
+          <option value="10">10 miles</option>
+        </select>
+      </label>
+    </div>
+    <p class="hint">Measured from your live location. Calls without a location still alert: a false ping beats a missed P1.</p>
+
+    <h2 class="group-title">Quiet hours</h2>
+    <div class="group">
+      <button class="switch-row" role="switch" data-pref="quiet" onclick="togglePref('quiet', this)"><span class="rt"><b>Quiet hours</b><small>No alerts between these times</small></span><span class="switch"></span></button>
+      <div class="quiet-row">
+        <input type="time" id="quiet-start" aria-label="Quiet hours start" onchange="setQuietTime()">
+        <span>to</span>
+        <input type="time" id="quiet-end" aria-label="Quiet hours end" onchange="setQuietTime()">
+      </div>
+    </div>
+
+    <h2 class="group-title">Sound and vibration</h2>
+    <div class="group">
+      <button class="switch-row" role="switch" data-pref="sound" onclick="togglePref('sound', this)"><span class="rt"><b>Alert tone</b><small>A short beep when an alert fires in the app</small></span><span class="switch"></span></button>
+      <button class="switch-row" role="switch" data-pref="vibrate" onclick="togglePref('vibrate', this)"><span class="rt"><b>Vibrate</b><small>Where your phone supports it</small></span><span class="switch"></span></button>
+    </div>
+
+    <h2 class="group-title">Alerts while STRINGER is closed</h2>
+    <div class="group pad">
+      <div class="note" id="push-status">Background push not set up.</div>
+      <label class="field" style="margin-bottom:6px"><span>Push server address</span>
+        <input type="url" id="push-server-url" placeholder="https://your-push-server.example" autocomplete="off" autocapitalize="off" spellcheck="false" onchange="setPushServer(this.value)">
+      </label>
+      <p class="hint" style="margin:0">Background alerts come from your STRINGER push server (server/README.md in the repo). It gets your alert rules and last known location, and measures distance from where you last had the app open.</p>
+      <button class="btn btn-line btn-block" id="push-test-btn" onclick="sendTestPush()" style="margin-top:12px;display:none">Send test push</button>
+    </div>
+
+    <button class="btn btn-line btn-block" onclick="sendTestAlert()" style="margin-top:22px">Send test alert</button>
+  </section>
+
+  <!-- ══ DESKS ══ -->
+  <section id="panel-stations" class="panel" aria-label="Assignment desks">
+    <div class="page-head"><button class="icon-btn back-btn" onclick="switchTab('more')" aria-label="Back" data-ico="back"></button><h1 class="page-title">Desks</h1></div>
+    <p class="lede">Speed is money. Call the assignment desk while the email sends, ask for the assignment editor rather than the main line, and get their direct cell on your first sale.</p>
+    <div id="desk-list"></div>
+  </section>
+
+  <!-- ══ MY SCANNER ══ -->
+  <section id="panel-scanner" class="panel" aria-label="My scanner">
+    <div class="page-head"><button class="icon-btn back-btn" onclick="switchTab('more')" aria-label="Back" data-ico="back"></button><h1 class="page-title">My scanner</h1></div>
+    <p class="lede">SPD dispatch from your own receiver (trunk-recorder and AI speech-to-text). Calls show in the feed with a dashed edge and an Unverified tag: machine transcripts of radio traffic get words, units and addresses wrong, so confirm before you pitch.</p>
+    <div class="group pad">
+      <label class="field"><span>Scanner address</span>
+        <input type="url" id="scanner-url" placeholder="https://&lt;your-server&gt;.&lt;your-tailnet&gt;.ts.net" autocomplete="off" autocapitalize="off" spellcheck="false">
+      </label>
+      <label class="field"><span>Access key</span>
+        <input type="password" id="scanner-key" placeholder="SCANNER_API_KEY from the server" autocomplete="off">
+      </label>
+      <div class="field-row" style="margin-top:4px">
+        <button class="btn btn-primary" onclick="saveScannerSettings()">Save and test</button>
+        <button class="btn btn-line" id="scanner-disconnect" onclick="clearScannerSettings()" style="display:none">Disconnect</button>
+      </div>
+      <div class="note scanner-status" id="scanner-status" style="margin:14px 0 0">Not connected. Setup guide: scanner/SETUP.md in the repo.</div>
+    </div>
+  </section>
+
+  <!-- ══ GEAR ══ -->
+  <section id="panel-gear" class="panel" aria-label="Gear checklist">
+    <div class="page-head"><button class="icon-btn back-btn" onclick="switchTab('more')" aria-label="Back" data-ico="back"></button><h1 class="page-title">Gear</h1></div>
+    <p class="lede">The core is a recent iPhone Pro and a laptop: both are broadcast-ready. These close the gaps.</p>
+
+    <h2 class="group-title">Before you head out</h2>
+    <div class="group" id="gear-night">
+      <button class="check-row" data-gear="n-phone"><span class="box" data-ico="check"></span><span class="rt"><b>iPhone at 100% with the power bank on</b></span></button>
+      <button class="check-row" data-gear="n-scanner"><span class="box" data-ico="check"></span><span class="rt"><b>Scanner charged, SPD and SFD channels programmed</b></span></button>
+      <button class="check-row" data-gear="n-citizen"><span class="box" data-ico="check"></span><span class="rt"><b>Citizen open with push alerts on</b></span></button>
+      <button class="check-row" data-gear="n-camera"><span class="box" data-ico="check"></span><span class="rt"><b>Camera set: Apple Log, 4K 60fps, ProRes on</b></span></button>
+      <button class="check-row" data-gear="n-gimbal"><span class="box" data-ico="check"></span><span class="rt"><b>Gimbal balanced and charged</b></span></button>
+      <button class="check-row" data-gear="n-mic"><span class="box" data-ico="check"></span><span class="rt"><b>Mic transmitter on, receiver plugged in</b></span></button>
+      <button class="check-row" data-gear="n-desks"><span class="box" data-ico="check"></span><span class="rt"><b>Assignment desk numbers in your phone</b></span></button>
+      <button class="check-row" data-gear="n-upload"><span class="box" data-ico="check"></span><span class="rt"><b>iCloud or Frame.io auto-upload on</b></span></button>
+      <button class="check-row" data-gear="n-rain"><span class="box" data-ico="check"></span><span class="rt"><b>Rain gear and dry bag packed</b></span></button>
+      <button class="check-row" data-gear="n-ssd"><span class="box" data-ico="check"></span><span class="rt"><b>SSD and spare storage cleared</b></span></button>
+    </div>
+    <button class="text-btn" onclick="resetNightGear()">Clear tonight's list</button>
+
+    <h2 class="group-title">Critical adds</h2>
+    <div class="group">
+      <button class="check-row strike" data-gear="k-sds100"><span class="box" data-ico="check"></span><span class="rt"><b>Uniden SDS100 digital scanner, about $400</b><small>Apps lag 3 to 5 minutes. A physical scanner gets you there first.</small></span></button>
+      <button class="check-row strike" data-gear="k-om7"><span class="box" data-ico="check"></span><span class="rt"><b>DJI OM 7 gimbal, about $130</b><small>Shaky footage doesn't sell. The single biggest upgrade to salability.</small></span></button>
+      <button class="check-row strike" data-gear="k-mic2"><span class="box" data-ico="check"></span><span class="rt"><b>DJI Mic 2 wireless lav, about $250</b><small>The iPhone mic fails in siren noise. You need clean audio for interviews.</small></span></button>
+      <button class="check-row strike" data-gear="k-battery"><span class="box" data-ico="check"></span><span class="rt"><b>MagSafe power bank, 10,000 mAh, about $70</b><small>ProRes 4K drains fast. A dead phone is a missed shot.</small></span></button>
+    </div>
+
+    <h2 class="group-title">Strong recommendations</h2>
+    <div class="group">
+      <button class="check-row strike" data-gear="k-light"><span class="box" data-ico="check"></span><span class="rt"><b>Lume Cube Panel Mini LED, about $80</b><small>Night fill light. Beats orange sodium-lamp blur.</small></span></button>
+      <button class="check-row strike" data-gear="k-luma"><span class="box" data-ico="check"></span><span class="rt"><b>LumaFusion for iPhone, $29.99</b><small>Cut, grade, add lower thirds and export broadcast H.264 in the field.</small></span></button>
+      <button class="check-row strike" data-gear="k-frameio"><span class="box" data-ico="check"></span><span class="rt"><b>Frame.io free account</b><small>Upload, share the link, text it to the desk. Fastest delivery.</small></span></button>
+      <button class="check-row strike" data-gear="k-shell"><span class="box" data-ico="check"></span><span class="rt"><b>Weatherproof shell and dry bag</b><small>Seattle, 2 a.m., raining. Keep the kit dry and keep shooting.</small></span></button>
+      <button class="check-row strike" data-gear="k-ssd"><span class="box" data-ico="check"></span><span class="rt"><b>Samsung T9 portable SSD, 1 TB, about $90</b><small>ProRes 4K runs about 6 GB a minute. Dump in the field before iCloud fills.</small></span></button>
+      <button class="check-row strike" data-gear="k-press"><span class="box" data-ico="check"></span><span class="rt"><b>Press lanyard and business cards</b><small>"Freelance news videographer, Seattle" opens scene access.</small></span></button>
+    </div>
+
+    <h2 class="group-title">The core kit</h2>
+    <div class="group">
+      <div class="check-row done fixed"><span class="box" data-ico="check"></span><span class="rt"><b>Recent iPhone Pro</b><small>4K ProRes Log, 120fps, Night Mode. Use Apple Log, and keep Action Mode off on the gimbal.</small></span></div>
+      <div class="check-row done fixed"><span class="box" data-ico="check"></span><span class="rt"><b>Laptop</b><small>Fast ProRes export. Use LumaFusion on the iPhone for field cuts.</small></span></div>
+    </div>
+  </section>
+
+  <!-- ══ LINKS ══ -->
+  <section id="panel-resources" class="panel" aria-label="Links">
+    <div class="page-head"><button class="icon-btn back-btn" onclick="switchTab('more')" aria-label="Back" data-ico="back"></button><h1 class="page-title">Links</h1></div>
+
+    <h2 class="group-title">City data</h2>
+    <div class="group">
+      <a class="row-link" href="https://data.seattle.gov/Public-Safety/Seattle-Real-Time-Fire-911-Calls/kzjm-xkqj" target="_blank" rel="noopener"><span class="ri" data-ico="flame"></span><span class="rt"><b>Seattle Fire 911 calls</b><small>Official Fire and EMS dispatch log, a few minutes behind. The feed behind Live</small></span><span class="rx" data-ico="ext"></span></a>
+      <div class="row-link off"><span class="ri" data-ico="shield"></span><span class="rt"><b>Seattle Police 911 calls</b><small>Unavailable: the city took this feed private in 2026</small></span></div>
+      <a class="row-link" href="https://data.seattle.gov/profile/edit/developer_settings" target="_blank" rel="noopener"><span class="ri" data-ico="key"></span><span class="rt"><b>Socrata app token</b><small>Free app token for higher data.seattle.gov limits</small></span><span class="rx" data-ico="ext"></span></a>
+      <a class="row-link" href="https://dominoc925-pages.appspot.com/webapp/seattle911mon/default.html" target="_blank" rel="noopener"><span class="ri" data-ico="map"></span><span class="rt"><b>Seattle 911 map</b><small>Third-party map. Its police layer may be out of date</small></span><span class="rx" data-ico="ext"></span></a>
+    </div>
+
+    <h2 class="group-title">Official updates</h2>
+    <div class="group">
+      <a class="row-link" href="https://spdblotter.seattle.gov/" target="_blank" rel="noopener"><span class="ri" data-ico="paper"></span><span class="rt"><b>SPD Blotter</b><small>Official SPD news posts on major incidents</small></span><span class="rx" data-ico="ext"></span></a>
+      <a class="row-link" href="https://www.weather.gov/sew/" target="_blank" rel="noopener"><span class="ri" data-ico="storm"></span><span class="rt"><b>NWS Seattle</b><small>Official weather alerts, also shown in Live</small></span><span class="rx" data-ico="ext"></span></a>
+      <a class="row-link" href="https://wsdot.com/travel/real-time/map/" target="_blank" rel="noopener"><span class="ri" data-ico="road"></span><span class="rt"><b>WSDOT traffic</b><small>Official highway incidents and cameras</small></span><span class="rx" data-ico="ext"></span></a>
+    </div>
+
+    <h2 class="group-title">Radio and alerts</h2>
+    <div class="group">
+      <a class="row-link" href="https://www.broadcastify.com/listen/ctid/2437" target="_blank" rel="noopener"><span class="ri" data-ico="radio"></span><span class="rt"><b>Broadcastify</b><small>Live SPD and SFD audio streams</small></span><span class="rx" data-ico="ext"></span></a>
+      <a class="row-link" href="https://citizen.com" target="_blank" rel="noopener"><span class="ri" data-ico="bell"></span><span class="rt"><b>Citizen</b><small>Crowd-sourced, real-time 911 alerts</small></span><span class="rx" data-ico="ext"></span></a>
+      <a class="row-link" href="https://www.radioreference.com/db/browse/ctid/1003" target="_blank" rel="noopener"><span class="ri" data-ico="antenna"></span><span class="rt"><b>RadioReference</b><small>SPD and SFD frequencies and talkgroups</small></span><span class="rx" data-ico="ext"></span></a>
+      <a class="row-link" href="https://www.seattle.gov/police/information-and-data/data/online-crime-maps" target="_blank" rel="noopener"><span class="ri" data-ico="pin"></span><span class="rt"><b>SPD crime map</b><small>Last 24 hours of incidents by category</small></span><span class="rx" data-ico="ext"></span></a>
+    </div>
+
+    <h2 class="group-title">Footage delivery</h2>
+    <div class="group">
+      <a class="row-link" href="https://frame.io" target="_blank" rel="noopener"><span class="ri" data-ico="film"></span><span class="rt"><b>Frame.io</b><small>Industry-standard review links</small></span><span class="rx" data-ico="ext"></span></a>
+      <a class="row-link" href="https://www.dropbox.com" target="_blank" rel="noopener"><span class="ri" data-ico="cloud"></span><span class="rt"><b>Dropbox</b><small>Quick share links for raw footage</small></span><span class="rx" data-ico="ext"></span></a>
+      <a class="row-link" href="https://www.ap.org/contact-us/" target="_blank" rel="noopener"><span class="ri" data-ico="globe"></span><span class="rt"><b>AP video</b><small>Wire service, highest pay</small></span><span class="rx" data-ico="ext"></span></a>
+    </div>
+
+    <h2 class="group-title">Your rights</h2>
+    <div class="group">
+      <a class="row-link" href="https://www.aclu-wa.org/know-your-rights" target="_blank" rel="noopener"><span class="ri" data-ico="scale"></span><span class="rt"><b>ACLU of Washington</b><small>Know your rights when filming police</small></span><span class="rx" data-ico="ext"></span></a>
+    </div>
+  </section>
+
+</main>
+
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+  <div class="grab"></div>
+  <div id="sheet-body"></div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"><span id="toast-text"></span><button id="toast-act" hidden></button></div>
+
+<nav class="bottom-nav" aria-label="Sections">
+  <button class="nav-btn active" data-tab="feed" id="nav-feed" aria-current="page"><span data-ico="live"></span><span>Live</span><i class="ping"></i></button>
+  <button class="nav-btn" data-tab="map"><span data-ico="map"></span><span>Map</span></button>
+  <button class="nav-btn" data-tab="pitch"><span data-ico="send"></span><span>Pitch</span></button>
+  <button class="nav-btn" data-tab="log" id="nav-log"><span data-ico="ledger"></span><span>Log</span></button>
+  <button class="nav-btn" data-tab="more"><span data-ico="more"></span><span>More</span></button>
+</nav>
+
+<script src="sources.js"></script>
+<script>
+// ── ICONS (24px line icons, drawn for STRINGER) ──
+const ICONS = {
+  live: '<circle cx="12" cy="12" r="2.2"/><path d="M8.2 8.2a5.4 5.4 0 0 0 0 7.6M15.8 8.2a5.4 5.4 0 0 1 0 7.6M5.3 5.3a9.5 9.5 0 0 0 0 13.4M18.7 5.3a9.5 9.5 0 0 1 0 13.4"/>',
+  map: '<path d="M9 4 3.5 6.2v13.6L9 17.6l6 2.4 5.5-2.2V4.2L15 6.4 9 4Z"/><path d="M9 4v13.6M15 6.4V20"/>',
+  send: '<path d="M21 3 10.5 13.5"/><path d="m21 3-6.5 18-4-7.5L3 9.5 21 3Z"/>',
+  ledger: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z"/><path d="M9.5 8h5M9.5 12h5"/>',
+  more: '<circle cx="5.5" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="18.5" cy="12" r="1.4" fill="currentColor"/>',
+  bell: '<path d="M6 9a6 6 0 1 1 12 0c0 6.5 2.5 8.5 2.5 8.5h-17S6 15.5 6 9"/><path d="M10.2 20.5a2 2 0 0 0 3.6 0"/>',
+  bellOff: '<path d="M8.6 4.1A6 6 0 0 1 18 9c0 3 .6 5.1 1.2 6.4M17.5 17.5h-14S6 15.5 6 9c0-.6.1-1.2.3-1.8"/><path d="M10.2 20.5a2 2 0 0 0 3.6 0M3 3l18 18"/>',
+  refresh: '<path d="M20.5 12a8.5 8.5 0 1 1-2.5-6"/><path d="M20.5 3.5V8H16"/>',
+  nav: '<path d="m3.5 11 17-7.5-7.5 17-2-7.5-7.5-2Z"/>',
+  pin: '<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/>',
+  copy: '<rect x="9" y="9" width="11.5" height="11.5" rx="2"/><path d="M5.5 15H5a1.5 1.5 0 0 1-1.5-1.5V5A1.5 1.5 0 0 1 5 3.5h8.5A1.5 1.5 0 0 1 15 5v.5"/>',
+  share: '<path d="M12 3v12.5M7.5 7.5 12 3l4.5 4.5"/><path d="M5 11.5V19a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7.5"/>',
+  phone: '<path d="M21 16.5v3a1.8 1.8 0 0 1-2 1.8A17.8 17.8 0 0 1 2.7 5 1.8 1.8 0 0 1 4.5 3h3a1.8 1.8 0 0 1 1.8 1.5c.1.9.4 1.8.7 2.6a1.8 1.8 0 0 1-.4 1.9L8.3 10.3a14 14 0 0 0 5.4 5.4L15 14.4a1.8 1.8 0 0 1 1.9-.4c.8.3 1.7.6 2.6.7a1.8 1.8 0 0 1 1.5 1.8Z"/>',
+  mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6.5 8.5 6 8.5-6"/>',
+  trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+  chev: '<path d="m9 5.5 6.5 6.5L9 18.5"/>',
+  back: '<path d="M15 5.5 8.5 12l6.5 6.5"/>',
+  play: '<path d="M8 5v14l11-7L8 5Z" fill="currentColor" stroke="none"/>',
+  stop: '<rect x="6.5" y="6.5" width="11" height="11" rx="1.5" fill="currentColor" stroke="none"/>',
+  locate: '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>',
+  ext: '<path d="M14 4h6v6M20 4l-8.5 8.5"/><path d="M18 14v4.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10"/>',
+  radio: '<rect x="3" y="9" width="18" height="12" rx="2"/><path d="m7 9 10-5.5"/><circle cx="8.5" cy="15" r="2.3"/><path d="M14 13.5h4M14 16.5h4"/>',
+  bag: '<path d="M5.5 9a3 3 0 0 1 3-3h7a3 3 0 0 1 3 3v12h-13V9Z"/><path d="M9 6V3.5h6V6M9 13h6"/>',
+  tv: '<rect x="3" y="6.5" width="18" height="13" rx="2"/><path d="m8 2.5 4 4 4-4"/>',
+  link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+  paper: '<path d="M5 4h11v16H6a1 1 0 0 1-1-1z"/><path d="M16 8h3v11a1 1 0 0 1-1 1h-2M8 8h5M8 12h5M8 16h3"/>',
+  storm: '<path d="M7 15.5a4 4 0 1 1 .9-7.9A5.5 5.5 0 0 1 18.4 9a3.3 3.3 0 0 1-.4 6.5"/><path d="m12.5 13-2.5 4h3.5L11 21"/>',
+  road: '<path d="M8 3 5 21M16 3l3 18M12 4v2.5M12 10.5v3M12 17.5V20"/>',
+  x: '<path d="M6 6l12 12M18 6 6 18"/>',
+  download: '<path d="M12 3.5v12M7 10.5l5 5 5-5M4.5 20.5h15"/>',
+  flame: '<path d="M12 21a6.5 6.5 0 0 0 6.5-6.5c0-4.5-4-6.5-4.5-11-3 2-4.5 5-4.5 7.5-1-.5-2-1.6-2.3-3-1.5 1.8-1.7 4.3-1.7 6.5A6.5 6.5 0 0 0 12 21Z"/>',
+  shield: '<path d="M12 3 4.5 6v6c0 4.5 3.2 7.8 7.5 9 4.3-1.2 7.5-4.5 7.5-9V6L12 3Z"/>',
+  key: '<circle cx="8" cy="15" r="4.5"/><path d="m11.2 11.8 8.8-8.8M16.5 6.5l3 3"/>',
+  antenna: '<path d="M12 11v10M8.5 21h7"/><circle cx="12" cy="9" r="2"/><path d="M7.8 4.8a6 6 0 0 0 0 8.4M16.2 4.8a6 6 0 0 1 0 8.4"/>',
+  film: '<rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M7.5 4.5v15M16.5 4.5v15M3 9h4.5M3 15h4.5M16.5 9H21M16.5 15H21"/>',
+  cloud: '<path d="M7 18.5h10a4 4 0 0 0 .6-8 6 6 0 0 0-11.5 1.3A3.4 3.4 0 0 0 7 18.5Z"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3Z"/>',
+  scale: '<path d="M12 3.5v17M7 20.5h10M4.5 7.5h15"/><path d="m4.5 7.5-2.5 6a3 3 0 0 0 5 0l-2.5-6ZM19.5 7.5l-2.5 6a3 3 0 0 0 5 0l-2.5-6Z"/>',
+};
+function ico(name) {
+  return `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ''}</svg>`;
+}
+function hydrateIcons(root = document) {
+  root.querySelectorAll('[data-ico]').forEach(el => {
+    if (el.firstElementChild && el.firstElementChild.tagName.toLowerCase() === 'svg') return;
+    el.insertAdjacentHTML('afterbegin', ico(el.getAttribute('data-ico')));
+  });
+}
+
+// ── STATE ──
+let allIncidents = [];
+let incidentById = new Map();
+let currentFilter = 'all';
+let sortMode = localStorage.getItem('stringer_sort') === 'nearest' ? 'nearest' : 'newest';
+let currentTab = 'feed';
+let logs = JSON.parse(localStorage.getItem('stringer_logs') || '[]');
+let lastFetchTime = null;
+let swReg = null;
+let seededFeeds = new Set(); // feeds whose first fetch has seeded the seen-list
+let sfdIncidents = [];
+let scannerIncidents = [];
+let nwsIncidents = [];     // National Weather Service alerts (sources.js normalizeNWS)
+let sfdLagMin = null;     // minutes since the newest city call (feed stall check)
+let sfdEmpty = false;
+let scannerCfg = JSON.parse(localStorage.getItem('stringer_scanner') || '{}');
+let scannerAudio = null;
+let sfdDown = false;
+let seenIds = new Set(JSON.parse(localStorage.getItem('stringer_seen_ids') || '[]'));
+let alertPrefs = Object.assign({
+  enabled: false,
+  fire: true,
+  police: true,
+  medical: false,
+  scanner: false,
+  p1Only: false,
+  radius: 0,
+  quiet: false,
+  quietStart: '08:00',
+  quietEnd: '20:00',
+  sound: true,
+  vibrate: true
+}, JSON.parse(localStorage.getItem('stringer_alert_prefs') || '{}'));
+let gearState = JSON.parse(localStorage.getItem('stringer_gear') || '{}');
+let userLat = null;
+let userLng = null;
+let lastRenderLoc = null;
+let leafletMap = null;
+let mapMarkers = [];
+let userMarker = null;
+let mapInitialized = false;
+let renderedIds = null;   // ids in the last render, to highlight new arrivals
+let leadShownId = null;   // the lead's light bar flashes once per new lead
+let uiSeenP1 = new Set(); // P1 ids the user has had a chance to see on Live
+let pendingCallId = null; // deep link (#call=…) waiting for the feed to load
+
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const isStandalone = window.navigator.standalone === true ||
+  window.matchMedia('(display-mode: standalone)').matches;
+
+const CAT_NAME = { fire: 'Fire', police: 'Police', medical: 'EMS', weather: 'Weather', other: 'Other' };
+
+// ── ASSIGNMENT DESKS ──
+const STATIONS = [
+  { id: 'kiro', name: 'KIRO 7', net: 'CBS', note: 'Cox Media. Active stringer buyer.',
+    phone: '2067287777', phoneText: '(206) 728-7777', windows: '10 p.m. to 2 a.m., 5 a.m.', pay: '$75 to $300 a clip', focus: 'Crime, fire, crashes',
+    submit: 'https://www.kiro7.com/news/send-us-your-news-tips/' },
+  { id: 'king', name: 'KING 5', net: 'NBC', note: 'Tegna. Strongest news brand in the market.',
+    phone: '2064485555', phoneText: '(206) 448-5555', windows: '4 to 7 a.m., 4 to 7 p.m.', pay: '$100 to $400 a clip', focus: 'Breaking news, weather, I-5',
+    submit: 'https://www.king5.com/news/tips' },
+  { id: 'komo', name: 'KOMO 4', net: 'ABC', note: 'Sinclair. Heavy crime and public safety focus.',
+    phone: '2064044000', phoneText: '(206) 404-4000', email: 'newstips@komo.com', pay: '$50 to $250 a clip', focus: 'Crime, homicide, fire' },
+  { id: 'kcpq', name: 'KCPQ Q13', net: 'FOX', note: 'Fox Television Stations. Strong late-night coverage.',
+    phone: '2066741313', phoneText: '(206) 674-1313', windows: '9 p.m. to midnight', pay: '$50 to $200 a clip', focus: 'Crime, late-night breaking news',
+    submit: 'https://www.q13fox.com/send-us-your-news-tip' },
+  { id: 'wire', name: 'AP / Reuters', net: 'Wire', note: 'National syndication. Highest pay potential.',
+    pay: '$200 to $800+ a clip', focus: 'Reaches 500+ stations nationally',
+    links: [['Contact AP', 'https://www.ap.org/contact-us/'], ['Contact Reuters', 'https://www.reuters.com/contact-us/']] },
+];
+
+// ── GEOLOCATION ──
+function initGeolocation() {
+  if ('geolocation' in navigator) {
+    navigator.geolocation.watchPosition(
+      pos => {
+        userLat = pos.coords.latitude;
+        userLng = pos.coords.longitude;
+        // Re-render distances on the first fix, then whenever we've moved ~250 ft
+        const moved = !lastRenderLoc || getDistanceMi(lastRenderLoc.lat, lastRenderLoc.lng, userLat, userLng) > 0.05;
+        if (moved) {
+          lastRenderLoc = { lat: userLat, lng: userLng };
+          if (allIncidents.length > 0) renderIncidents();
+        }
+        updateSortButtons();
+        // Update map user marker
+        updateUserMarker();
+        // Keep the push server's copy of "where I am" roughly current
+        maybeSyncPushLocation();
+      },
+      err => {
+        console.log('Geolocation error:', err.message);
+        document.getElementById('map-status').textContent = 'Location off. Showing all calls';
+        updateSortButtons();
+      },
+      { enableHighAccuracy: true, maximumAge: 30000, timeout: 10000 }
+    );
+  }
+}
+
+// ── HTML ESCAPING ──
+// Feed data and user-entered text are rendered via innerHTML —
+// escape them so stray quotes or angle brackets can't break the markup
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => (
+    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+  ));
+}
+
+// ── DISTANCE (Haversine) ──
+function getDistanceMi(lat1, lon1, lat2, lon2) {
+  const R = 3958.8; // Earth radius in miles
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLon = (lon2 - lon1) * Math.PI / 180;
+  const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+            Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+            Math.sin(dLon/2) * Math.sin(dLon/2);
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+}
+
+function formatDist(mi) {
+  if (mi < 0.1) return '<0.1 mi';
+  if (mi < 10) return mi.toFixed(1) + ' mi';
+  return Math.round(mi) + ' mi';
+}
+
+function coordsOf(i) {
+  if (i.lat != null && i.lng != null) return { lat: i.lat, lng: i.lng };
+  const lat = parseFloat(i.raw && i.raw.latitude);
+  const lng = parseFloat(i.raw && i.raw.longitude);
+  return (isNaN(lat) || isNaN(lng) || (lat === 0 && lng === 0)) ? null : { lat, lng };
+}
+
+function distanceTo(i) {
+  const c = coordsOf(i);
+  if (!c || !userLat || !userLng) return null;
+  return getDistanceMi(userLat, userLng, c.lat, c.lng);
+}
+
+// ── TIME ──
+// Calls happen in Seattle, so times are shown in Seattle time on any device
+const SEATTLE_TZ = 'America/Los_Angeles';
+function clockTime(d) {
+  return d ? d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: SEATTLE_TZ }) : 'Time not given';
+}
+function seattleHM(d) {
+  return new Intl.DateTimeFormat('en-US', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: SEATTLE_TZ }).format(d);
+}
+function ageMinutes(d) { return d ? Math.max(0, Math.round((Date.now() - d) / 60000)) : null; }
+function ageShort(d) {
+  const m = ageMinutes(d);
+  if (m == null) return '–';
+  if (m < 1) return 'now';
+  if (m < 60) return m + 'm';
+  const h = Math.floor(m / 60);
+  return h < 10 && m % 60 ? `${h}h${m % 60}` : h + 'h';
+}
+function ageLong(d) {
+  const m = ageMinutes(d);
+  if (m == null) return 'Unknown';
+  if (m < 1) return 'Just now';
+  if (m < 60) return m + (m === 1 ? ' minute ago' : ' minutes ago');
+  const h = Math.floor(m / 60);
+  return h + (h === 1 ? ' hour' : ' hours') + (m % 60 && h < 6 ? ' ' + (m % 60) + ' min' : '') + ' ago';
+}
+
+// ── LEAFLET MAP ──
+function initMap() {
+  if (mapInitialized) return;
+  // Leaflet comes from a CDN — if it failed to load (offline/bad signal),
+  // show a message instead of throwing, and retry on the next tab visit
+  if (typeof L === 'undefined') {
+    document.getElementById('map-status').textContent = 'Map unavailable. No connection to the map library';
+    document.getElementById('map-dot').className = 'feed-dot err';
+    return;
+  }
+  mapInitialized = true;
+
+  // Default to Seattle center
+  const startLat = userLat || 47.6062;
+  const startLng = userLng || -122.3321;
+
+  leafletMap = L.map('map', {
+    zoomControl: false,
+    attributionControl: false
+  }).setView([startLat, startLng], 13);
+
+  // Street map: OpenStreetMap's own tiles, darkened in CSS (.leaflet-tile-pane)
+  // so the map matches the app at night. CARTO's free dark tiles now need an
+  // API key and show "API key required" across the map without one.
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19
+  }).addTo(leafletMap);
+
+  L.control.attribution({ prefix: false, position: 'bottomright' })
+    .addAttribution('<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>')
+    .addTo(leafletMap);
+
+  leafletMap.on('click', closeSheet);
+
+  updateUserMarker();
+  renderMapMarkers();
+}
+
+function updateUserMarker() {
+  if (!userLat || !userLng) return;
+  document.getElementById('map-status').textContent = 'Tracking you';
+  document.getElementById('map-dot').className = 'feed-dot';
+  if (!leafletMap) return;
+
+  if (userMarker) {
+    userMarker.setLatLng([userLat, userLng]);
+  } else {
+    const userIcon = L.divIcon({
+      className: 'mk-wrap',
+      html: '<div class="me-dot"></div>',
+      iconSize: [18, 18],
+      iconAnchor: [9, 9]
+    });
+    userMarker = L.marker([userLat, userLng], { icon: userIcon, zIndexOffset: 1000, keyboard: false })
+      .addTo(leafletMap);
+  }
+}
+
+function centerOnMe() {
+  if (!leafletMap) return;
+  if (userLat && userLng) leafletMap.setView([userLat, userLng], Math.max(leafletMap.getZoom(), 14));
+  else toast('Location is off. Allow location for STRINGER to center the map on you.');
+}
+
+function renderMapMarkers() {
+  if (!leafletMap) return;
+
+  // Clear old markers
+  mapMarkers.forEach(m => leafletMap.removeLayer(m));
+  mapMarkers = [];
+
+  let plotted = 0;
+  // Oldest first, so newer markers draw on top
+  allIncidents.slice().reverse().forEach(incident => {
+    const c = coordsOf(incident);
+    if (!c) return;
+
+    const p1 = incident.priority === 1 && !incident.scanner;
+    const size = p1 || incident.scanner ? 16 : 11;
+    const cls = ['mk', 'cat-' + incident.category];
+    if (p1) cls.push('p1');
+    if (incident.scanner) cls.push('is-scanner');
+    else if (isRoutine(incident)) cls.push('routine');
+
+    const icon = L.divIcon({
+      className: 'mk-wrap',
+      html: `<span class="${cls.join(' ')}"></span>`,
+      iconSize: [size, size],
+      iconAnchor: [size / 2, size / 2]
+    });
+
+    const marker = L.marker([c.lat, c.lng], {
+      icon,
+      title: incident.type + ', ' + incident.address + ' (' + (sourceOf(incident).verified ? 'official ' + sourceOf(incident).short : 'unverified scanner') + ')',
+      zIndexOffset: p1 ? 500 : 0
+    }).on('click', () => openIncident(incident.id)).addTo(leafletMap);
+
+    mapMarkers.push(marker);
+    plotted++;
+  });
+
+  document.getElementById('map-count').textContent = plotted + ' on map';
+}
+
+function showOnMap(incident) {
+  const c = coordsOf(incident);
+  closeSheet();
+  switchTab('map');
+  setTimeout(() => {
+    if (!leafletMap || !c) return;
+    leafletMap.setView([c.lat, c.lng], 16);
+  }, 160);
+}
+
+// ── CLOCK ──
+function updateClock() {
+  document.getElementById('clock').textContent = clockTime(new Date());
+}
+
+// ── TAB SWITCHING ──
+const MAIN_TABS = ['feed', 'map', 'pitch', 'log', 'more'];
+function switchTab(name) {
+  if (!document.getElementById('panel-' + name)) return;
+  currentTab = name;
+  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + name));
+  const navName = MAIN_TABS.includes(name) ? name : 'more';
+  document.querySelectorAll('.nav-btn').forEach(b => {
+    const on = b.dataset.tab === navName;
+    b.classList.toggle('active', on);
+    if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+  });
+  document.getElementById('content').scrollTop = 0;
+  closeSheet();
+
+  if (name === 'feed') {
+    document.getElementById('nav-feed').classList.remove('has-new');
+    allIncidents.forEach(i => { if (i.priority === 1) uiSeenP1.add(i.id); });
+  }
+  if (name === 'more') renderMoreMenu();
+
+  // Initialize map on first visit & fix tile rendering
+  if (name === 'map') {
+    setTimeout(() => {
+      initMap();
+      if (leafletMap) leafletMap.invalidateSize();
+    }, 100);
+  }
+}
+
+// ── INCIDENT CATEGORIZATION ──
+// SFD call types → category / P1 / plain English: see classifySFD in sources.js
+// (shared with the push server, so the app and pushes agree).
+
+// Routine SFD call types (medical aid, alarms, lockouts…) are dimmed in the
+// feed so the calls worth rolling on stand out. Display only: alerts still
+// follow the rules in the Alerts tab.
+const ROUTINE_TYPES = /^(aid response|medic response|automatic medical alarm|auto(matic)? fire alarm|auto alarm|alarm bell|investigate out of service|activated co detector|rescue elevator|rescue lock|trans to amr|hang-up|test|low acuity|crisis center|single medic unit|1yellow|water job minor|poison control|event - special|comed|bc aid|bc medic|electrical problem|1red 1 unit|engine code yellow|ladder code yellow|firewatch|food on the stove out|unk odor)/i;
+function isRoutine(i) {
+  return !i.scanner && i.priority !== 1 && ROUTINE_TYPES.test(i.type);
+}
+
+function getTypeEmoji(cat) {
+  const map = { fire: '🔥', police: '🚔', medical: '🚑', weather: '⛈️', other: '📍' };
+  return map[cat] || '📍';
+}
+
+// ── LIVE FEED FETCH ──
+async function fetchSFD() {
+  // Seattle Fire Real-Time 911 (data.seattle.gov kzjm-xkqj): last 6 hours.
+  // Parsing rules (Seattle time, call types, addresses) live in sources.js,
+  // shared with the push server.
+  const res = await fetch(StringerSources.sfdFeedUrl({ hours: 6, limit: 200 }), { cache: 'no-store' });
+  if (!res.ok) throw new Error('SFD fetch failed');
+  const rows = await res.json();
+  const incidents = StringerSources.normalizeSFD(rows);
+  // Keep a copy so the next launch shows calls at once, and so a phone with
+  // no signal still has the last list (marked with its age)
+  try {
+    const keep = rows.map(({ address, type, datetime, latitude, longitude, incident_number }) =>
+      ({ address, type, datetime, latitude, longitude, incident_number }));
+    localStorage.setItem('stringer_last_sfd', JSON.stringify({ at: Date.now(), rows: keep }));
+  } catch (e) { /* storage full or blocked: not critical */ }
+  return incidents;
+}
+
+// Last fetched calls (under 6 hours old), shown until the live fetch answers
+function restoreCachedFeed() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('stringer_last_sfd') || 'null');
+    if (!saved || !Array.isArray(saved.rows) || !(Date.now() - saved.at < 6 * 3600e3)) return;
+    sfdIncidents = StringerSources.normalizeSFD(saved.rows);
+    lastFetchTime = new Date(saved.at);
+    mergeIncidents();
+    setFeedStatus('loading', 'Calls as of ' + clockTime(lastFetchTime) + '. Refreshing…');
+    renderIncidents();
+  } catch (e) { /* unreadable copy: wait for the live feed */ }
+}
+
+// National Weather Service alerts for Seattle (api.weather.gov, official).
+async function fetchNWS() {
+  try {
+    const res = await fetch(StringerSources.NWS_URL, { headers: { Accept: 'application/geo+json' } });
+    if (!res.ok) throw new Error('NWS ' + res.status);
+    nwsIncidents = StringerSources.normalizeNWS(await res.json());
+  } catch (e) {
+    // Keep the last good alerts but drop any that have since ended
+    nwsIncidents = nwsIncidents.filter(a => !a.ends || a.ends > new Date());
+  }
+  mergeIncidents();
+  if (sfdIncidents.length || scannerIncidents.length || nwsIncidents.length) renderIncidents();
+}
+
+// Where an item came from, and whether it is an official record
+function sourceOf(i) { return StringerSources.sourceInfo(i.source); }
+
+function setFeedStatus(state, text) {
+  const cls = 'feed-dot' + (state === 'loading' ? ' loading' : state === 'error' ? ' err' : state === 'warn' ? ' warn' : '');
+  document.getElementById('feed-dot').className = cls;
+  document.getElementById('top-dot').className = cls;
+  document.getElementById('feed-status').classList.toggle('err', state === 'error');
+  document.getElementById('feed-status').classList.toggle('warn', state === 'warn');
+  document.getElementById('feed-status-text').textContent = text;
+  document.getElementById('feed-status').title = text;
+}
+
+function liveStatusText() {
+  if (sfdDown) {
+    if (scannerIncidents.length) return 'City feed down. Scanner only';
+    if (sfdIncidents.length && lastFetchTime) return 'Offline. Calls as of ' + clockTime(lastFetchTime);
+    return 'Can’t reach the city feed';
+  }
+  // The city feed sometimes stalls; say so instead of looking live
+  if (sfdEmpty) return 'Feed may be stalled';
+  if (sfdLagMin != null && sfdLagMin > 45) return 'Feed delayed ' + lagText();
+  return lastFetchTime ? 'Updated ' + clockTime(lastFetchTime) : 'Checking Seattle Fire 911…';
+}
+function lagText() { return sfdLagMin < 120 ? sfdLagMin + 'm' : Math.round(sfdLagMin / 60) + 'h'; }
+function feedLooksStalled() { return sfdEmpty || (sfdLagMin != null && sfdLagMin > 45); }
+
+let fetching = false;
+async function fetchAllFeeds() {
+  if (fetching) return;
+  fetching = true;
+  const btn = document.getElementById('refresh-btn');
+  btn.classList.add('spinning');
+  setFeedStatus('loading', lastFetchTime ? 'Refreshing…' : 'Checking Seattle Fire 911…');
+
+  try {
+    // SPD's real-time feed (nvqc-w7eg) went private in 2026 and has no
+    // public replacement, so the live feed is Seattle Fire (fire/EMS) only.
+    // Category, P1, Seattle time and address come from sources.js
+    const combined = await fetchSFD();
+    const newest = combined.find(i => i.time);
+    sfdLagMin = newest ? Math.round((Date.now() - newest.time) / 60000) : null;
+    sfdEmpty = !combined.length;
+
+    sfdIncidents = combined;
+    sfdDown = false;
+    mergeIncidents();
+    lastFetchTime = new Date();
+
+    checkForAlerts(combined, 'sfd');
+    flagNewP1();
+
+    setFeedStatus(feedLooksStalled() ? 'warn' : 'live', liveStatusText());
+    renderIncidents();
+
+  } catch (err) {
+    sfdDown = true;
+    // Keep whatever is already on screen (a weak signal shouldn't blank the
+    // feed) and say how old it is.
+    setFeedStatus('error', liveStatusText());
+    renderIncidents();
+  }
+
+  btn.classList.remove('spinning');
+  fetching = false;
+}
+
+function refreshAll() {
+  fetchAllFeeds();
+  fetchScanner();
+}
+
+// A new P1 while you're on another tab puts a dot on Live
+function flagNewP1() {
+  const fresh = allIncidents.filter(i => i.priority === 1 && !i.scanner && !uiSeenP1.has(i.id));
+  if (currentTab === 'feed' || !fresh.length) {
+    fresh.forEach(i => uiSeenP1.add(i.id));
+    return;
+  }
+  document.getElementById('nav-feed').classList.add('has-new');
+}
+
+// ── MY SCANNER (own receiver: trunk-recorder + speech-to-text, see scanner/) ──
+// Calls are machine transcripts of SPD dispatch radio: always shown as
+// unverified, never as Priority 1, and only alert if the user opts in.
+function mergeIncidents() {
+  // One card per item even if a feed repeats one
+  const seen = new Set();
+  allIncidents = sfdIncidents.concat(scannerIncidents, nwsIncidents)
+    .filter(i => !seen.has(i.id) && seen.add(i.id))
+    .sort((a, b) => (b.time || 0) - (a.time || 0));
+  incidentById = new Map(allIncidents.map(i => [i.id, i]));
+}
+
+function normalizeScannerUrl(raw) {
+  let u;
+  try { u = new URL(String(raw || '').trim()); } catch (e) { return null; }
+  const local = u.hostname === 'localhost' || u.hostname === '127.0.0.1';
+  if (u.protocol !== 'https:' && !(u.protocol === 'http:' && local)) return null;
+  // Accept a pasted feed URL too: keep only the origin + any prefix before /scanner
+  const path = u.pathname.split('/scanner')[0].replace(/\/+$/, '');
+  return u.origin + path;
+}
+
+function scannerAudioUrl(id) {
+  return `${scannerCfg.url}/scanner/audio/${encodeURIComponent(id)}?key=${encodeURIComponent(scannerCfg.key || '')}`;
+}
+
+function setScannerStatus(cls, text) {
+  const el = document.getElementById('scanner-status');
+  if (!el) return;
+  el.className = 'note scanner-status' + (cls ? ' ' + cls : '');
+  el.textContent = text;
+}
+
+async function fetchScanner() {
+  if (!scannerCfg.url) return;
+  try {
+    const res = await fetch(`${scannerCfg.url}/scanner/feed.json?limit=150`, {
+      headers: scannerCfg.key ? { 'Authorization': 'Bearer ' + scannerCfg.key } : {},
+      cache: 'no-store'
+    });
+    if (res.status === 401) throw new Error('wrong access key');
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    if (!Array.isArray(data.calls)) throw new Error('not a STRINGER scanner feed');
+    const cats = ['fire', 'police', 'medical', 'other'];
+    scannerIncidents = data.calls.map(c => ({
+      source: 'SCANNER',
+      type: c.call_type || 'SPD radio traffic',
+      address: c.location || 'Location not heard',
+      time: Number(c.start) > 0 ? new Date(Number(c.start) * 1000) : null,
+      id: 'scanner|' + c.id,
+      category: cats.includes(c.category) ? c.category : 'police',
+      priority: 2,
+      scanner: {
+        callId: String(c.id),
+        typed: !!c.call_type,
+        channel: String(c.channel || ''),
+        transcript: String(c.transcript || ''),
+        hasAudio: !!c.audio_url,
+        emergency: !!c.emergency,
+        duration: Number(c.duration) || 0
+      },
+      raw: { latitude: c.lat, longitude: c.lng }
+    }));
+    mergeIncidents();
+    checkForAlerts(scannerIncidents, 'scanner');
+    if (sfdDown) setFeedStatus('error', liveStatusText());
+    setScannerStatus('ok', `Connected. ${scannerIncidents.length} calls in the last ${data.retention_hours || 24} hours, updated ${clockTime(new Date())}.`);
+    renderIncidents();
+  } catch (err) {
+    setScannerStatus('err', 'Can’t reach your scanner: ' + (err.message || err) +
+      '. Is the box on, and is this phone on your tailnet or VPN?');
+  }
+  renderMoreMenu();
+}
+
+async function saveScannerSettings() {
+  const url = normalizeScannerUrl(document.getElementById('scanner-url').value);
+  const key = document.getElementById('scanner-key').value.trim();
+  if (!url) {
+    setScannerStatus('err', 'Enter the https:// address of your scanner box. STRINGER can only reach https.');
+    return;
+  }
+  scannerCfg = { url, key };
+  localStorage.setItem('stringer_scanner', JSON.stringify(scannerCfg));
+  renderScannerSettings();
+  setScannerStatus('', 'Testing…');
+  await fetchScanner();
+}
+
+function clearScannerSettings() {
+  scannerCfg = {};
+  scannerIncidents = [];
+  seededFeeds.delete('scanner');
+  localStorage.removeItem('stringer_scanner');
+  if (currentFilter === 'scanner') currentFilter = 'all';
+  mergeIncidents();
+  renderIncidents();
+  renderScannerSettings();
+  setScannerStatus('', 'Disconnected.');
+}
+
+function renderScannerSettings() {
+  const url = document.getElementById('scanner-url');
+  if (!url) return;
+  url.value = scannerCfg.url || '';
+  document.getElementById('scanner-key').value = scannerCfg.key || '';
+  document.getElementById('scanner-disconnect').style.display = scannerCfg.url ? '' : 'none';
+  document.getElementById('chip-scanner').hidden = !scannerCfg.url;
+  document.getElementById('legend-scanner').hidden = !scannerCfg.url;
+  renderMoreMenu();
+}
+
+function setPlayButton(btn, playing) {
+  btn.classList.toggle('playing', playing);
+  btn.innerHTML = ico(playing ? 'stop' : 'play');
+  btn.setAttribute('aria-label', playing ? 'Stop radio audio' : 'Play radio audio');
+}
+
+function playScanner(btn) {
+  const id = btn.getAttribute('data-call');
+  const sel = `.play-btn[data-call="${CSS.escape(id)}"]`;
+  if (scannerAudio && scannerAudio.dataset.call === id && !scannerAudio.paused) {
+    scannerAudio.pause();
+    return;
+  }
+  if (scannerAudio) scannerAudio.pause();
+  document.querySelectorAll('.play-btn.playing').forEach(b => setPlayButton(b, false));
+  scannerAudio = new Audio(scannerAudioUrl(id));
+  scannerAudio.dataset.call = id;
+  const reset = () => document.querySelectorAll(sel).forEach(b => setPlayButton(b, false));
+  scannerAudio.addEventListener('ended', reset);
+  scannerAudio.addEventListener('pause', reset);
+  scannerAudio.addEventListener('error', () => { reset(); toast('That recording is gone from your scanner.'); });
+  document.querySelectorAll(sel).forEach(b => setPlayButton(b, true));
+  scannerAudio.play().catch(reset);
+}
+
+function playButtonHtml(sc) {
+  if (!sc.hasAudio) return '';
+  const playing = scannerAudio && scannerAudio.dataset.call === sc.callId && !scannerAudio.paused;
+  return `<button class="play-btn${playing ? ' playing' : ''}" data-call="${esc(sc.callId)}" aria-label="${playing ? 'Stop' : 'Play'} radio audio">${ico(playing ? 'stop' : 'play')}</button>`;
+}
+
+// One-tap setup: the server prints a link like
+//   https://…/stringer/#scanner=https%3A%2F%2Fyour-server…&key=…
+// Save it, then strip it from the address bar so the key doesn't linger.
+function applyScannerSetupLink() {
+  if (!location.hash.includes('scanner=')) return;
+  const params = new URLSearchParams(location.hash.slice(1));
+  const url = normalizeScannerUrl(params.get('scanner'));
+  if (url) {
+    scannerCfg = { url, key: params.get('key') || '' };
+    localStorage.setItem('stringer_scanner', JSON.stringify(scannerCfg));
+  }
+  history.replaceState(null, '', location.pathname + location.search);
+}
+
+// ── FEED RENDERING ──
+function matchesFilter(i, f) {
+  if (f === 'fire' || f === 'police' || f === 'medical' || f === 'weather') return i.category === f;
+  if (f === 'priority1') return i.priority === 1 && !i.scanner;
+  if (f === 'scanner') return i.source === 'SCANNER';
+  return true;
+}
+
+function callRowHtml(i, isNew) {
+  const d = distanceTo(i);
+  const cls = ['call', 'cat-' + i.category];
+  if (i.scanner) cls.push('is-scanner');
+  else if (i.priority === 1) cls.push('big');
+  else if (isRoutine(i)) cls.push('routine');
+  if (isNew) cls.push('new');
+
+  const tags = [];
+  if (i.priority === 1 && !i.scanner) tags.push('<span class="tag p1">P1</span>');
+  if (i.scanner) {
+    tags.push('<span class="tag unv">Unverified</span>');
+    if (i.scanner.emergency) tags.push('<span class="tag emerg">Emergency</span>');
+  }
+  const quote = i.scanner && i.scanner.transcript
+    ? `<div class="call-quote">“${esc(i.scanner.transcript)}”</div>` : '';
+  const addr = i.scanner && i.address === 'Location not heard' ? '' : `<div class="call-addr">${esc(i.address)}</div>`;
+  // What the dispatch code means; skipped on routine calls to keep the list scannable
+  const plain = i.plain && !isRoutine(i) ? `<div class="call-plain">${esc(i.plain)}</div>` : '';
+  const src = sourceOf(i);
+  const srcMark = src.verified ? `<span class="call-src" title="${esc(src.name)}: official record">${ico('check')}${esc(src.short)}</span>` : '';
+
+  return `<div class="${cls.join(' ')}" data-id="${esc(i.id)}">
+    <div class="call-when"><b>${ageShort(i.time)}</b><small>${clockTime(i.time)}</small></div>
+    <div class="call-main">
+      <div class="call-type"><button type="button" class="call-open">${esc(i.type)}<span class="sr-only">${i.scanner ? ', unverified scanner call' : ''}, ${esc(i.address)}, ${ageLong(i.time)}</span></button>${tags.join('')}</div>
+      ${plain}${quote}${addr}
+    </div>
+    <div class="call-side">
+      ${d != null ? `<span class="call-dist${d < 1 ? ' close' : ''}">${formatDist(d)}</span>` : ''}
+      ${i.scanner ? playButtonHtml(i.scanner) : srcMark}
+    </div>
+  </div>`;
+}
+
+function leadHtml(i, fresh) {
+  const d = distanceTo(i);
+  const m = ageMinutes(i.time);
+  const t = clockTime(i.time);
+  const dir = directionsUrl(i);
+  return `<article class="lead cat-${i.category}${fresh ? ' fresh' : ''}" data-id="${esc(i.id)}" aria-label="Newest P1 call">
+    <div class="lightbar" aria-hidden="true"><i></i><i></i></div>
+    <div class="lead-kicker"><span class="tag p1">P1</span>${i.category === 'other' ? '' : CAT_NAME[i.category]}<span class="src">${ico('check')}Official ${esc(sourceOf(i).short)} record</span></div>
+    <h2 class="lead-type"><button type="button" class="call-open">${esc(i.type)}<span class="sr-only">, ${esc(i.address)}</span></button></h2>
+    ${i.plain ? `<p class="lead-plain">${esc(i.plain)}</p>` : ''}
+    <p class="lead-addr">${esc(i.address)}</p>
+    <div class="lead-facts">
+      ${d != null ? `<div><b>${d < 0.1 ? '&lt;0.1' : d < 10 ? d.toFixed(1) : Math.round(d)}</b><span>miles away</span></div>` : ''}
+      <div><b>${m < 1 ? 'Now' : m}</b><span>${m < 1 ? 'just in' : m === 1 ? 'minute ago' : 'minutes ago'}</span></div>
+      <div><b>${t.replace(/\s?[AP]M$/, '')}</b><span>${t.slice(-2)} dispatch</span></div>
+    </div>
+    <div class="lead-actions">
+      ${dir ? `<a class="btn btn-primary" href="${esc(dir)}" target="_blank" rel="noopener" data-stop="1">${ico('nav')}Directions</a>` : `<button class="btn btn-primary" disabled>${ico('nav')}Directions</button>`}
+      <button class="btn btn-quiet" data-act="pitch">${ico('send')}Pitch it</button>
+    </div>
+  </article>`;
+}
+
+function emptyHtml() {
+  if (!allIncidents.length) {
+    if (sfdDown) {
+      return `<div class="empty"><b>Can’t reach Seattle Fire’s 911 feed.</b>Check your signal. STRINGER keeps retrying every 2 minutes.
+        <br><button class="btn btn-quiet btn-sm" onclick="refreshAll()">Try again</button>
+        <br><a class="text-btn" href="https://data.seattle.gov/Public-Safety/Seattle-Real-Time-Fire-911-Calls/kzjm-xkqj" target="_blank" rel="noopener">Open the feed in your browser</a></div>`;
+    }
+    if (sfdEmpty) {
+      return `<div class="empty"><b>No Seattle Fire calls in the last 6 hours.</b>That almost never happens, so the city feed may be stalled. STRINGER keeps checking every 2 minutes.
+        <br><a class="text-btn" href="https://data.seattle.gov/Public-Safety/Seattle-Real-Time-Fire-911-Calls/kzjm-xkqj" target="_blank" rel="noopener">Open the feed in your browser</a></div>`;
+    }
+    return '<div class="empty">Loading live calls…</div>';
+  }
+  if (currentFilter === 'police' && !scannerCfg.url) {
+    return `<div class="empty"><b>No police calls without a scanner.</b>Seattle police took their public 911 feed private in 2026. Connect your own scanner to see SPD dispatch here, marked unverified.
+      <br><button class="btn btn-quiet btn-sm" onclick="switchTab('scanner')">Set up my scanner</button></div>`;
+  }
+  if (currentFilter === 'scanner') {
+    return '<div class="empty"><b>Nothing from your scanner yet.</b>Calls it hears in the next 24 hours show up here.</div>';
+  }
+  if (currentFilter === 'priority1') {
+    return '<div class="empty"><b>No P1 calls in the feed.</b>Shootings, structure fires, pursuits and fatal crashes land here first.</div>';
+  }
+  if (currentFilter === 'weather') return '<div class="empty"><b>No weather alerts for Seattle right now.</b>National Weather Service warnings and advisories show up here when they’re issued.</div>';
+  const label = { fire: 'fire', police: 'police', medical: 'EMS' }[currentFilter] || '';
+  return `<div class="empty"><b>No ${label} calls right now.</b>The feed covers the last 6 hours.</div>`;
+}
+
+function renderIncidents() {
+  const list = document.getElementById('incident-list');
+  const leadSlot = document.getElementById('lead-slot');
+
+  // Chip counts
+  document.querySelectorAll('#filter-chips .chip').forEach(chip => {
+    const f = chip.dataset.filter;
+    const n = allIncidents.filter(i => matchesFilter(i, f)).length;
+    chip.querySelector('.n').textContent = allIncidents.length ? n : '';
+    chip.classList.toggle('active', f === currentFilter);
+    chip.setAttribute('aria-pressed', f === currentFilter ? 'true' : 'false');
+  });
+  document.getElementById('chip-scanner').hidden = !scannerCfg.url;
+  document.getElementById('chip-weather').hidden = !nwsIncidents.length && currentFilter !== 'weather';
+
+  let filtered = allIncidents.filter(i => matchesFilter(i, currentFilter));
+
+  // The lead: newest P1 from the last 90 minutes (never an unverified call)
+  let lead = null;
+  if (currentFilter !== 'scanner') {
+    lead = filtered.find(i => i.priority === 1 && i.source === 'SFD' && i.time && ageMinutes(i.time) <= 90) || null;
+  }
+  if (lead) {
+    const fresh = lead.id !== leadShownId;
+    leadShownId = lead.id;
+    leadSlot.innerHTML = leadHtml(lead, fresh);
+    filtered = filtered.filter(i => i !== lead);
+  } else if (currentFilter === 'all' && sfdIncidents.length) {
+    leadSlot.innerHTML = '<div class="quiet"><b>No P1 calls in the last 90 minutes.</b> Structure fires, shootings, pursuits and fatal crashes land up here when they drop.</div>';
+  } else {
+    leadSlot.innerHTML = '';
+  }
+
+  if (!sfdDown && sfdLagMin != null && sfdLagMin > 45 && currentFilter !== 'scanner' && currentFilter !== 'weather') {
+    leadSlot.insertAdjacentHTML('afterbegin', `<div class="quiet warn"><b>Seattle Fire’s feed looks delayed.</b> The newest call is ${sfdLagMin < 120 ? sfdLagMin + ' minutes' : Math.round(sfdLagMin / 60) + ' hours'} old, which is unusual at any hour. New calls may be missing until the city catches up.</div>`);
+  }
+
+  if (sortMode === 'nearest' && userLat && userLng) {
+    filtered = filtered
+      .map(i => ({ i, d: distanceTo(i) }))
+      .sort((a, b) => (a.d ?? 1e9) - (b.d ?? 1e9) || (b.i.time || 0) - (a.i.time || 0))
+      .map(x => x.i);
+  }
+
+  if (filtered.length === 0) {
+    list.innerHTML = lead ? '' : emptyHtml();
+  } else {
+    const prev = renderedIds;
+    list.innerHTML = filtered.slice(0, 150).map(i => callRowHtml(i, prev && !prev.has(i.id))).join('');
+  }
+  if (allIncidents.length) renderedIds = new Set(allIncidents.map(i => i.id));
+
+  // Update map markers too
+  renderMapMarkers();
+
+  if (pendingCallId && incidentById.has(pendingCallId)) {
+    const id = pendingCallId;
+    pendingCallId = null;
+    switchTab('feed');
+    openIncident(id);
+  }
+}
+
+function setFilter(filter) {
+  currentFilter = filter;
+  renderIncidents();
+  document.getElementById('content').scrollTop = 0;
+}
+
+function setSort(mode) {
+  if (mode === 'nearest' && !(userLat && userLng)) {
+    toast('Turn on location for STRINGER to sort by distance.');
+    return;
+  }
+  sortMode = mode;
+  localStorage.setItem('stringer_sort', mode);
+  updateSortButtons();
+  renderIncidents();
+}
+
+function updateSortButtons() {
+  const haveLoc = !!(userLat && userLng);
+  document.querySelectorAll('.seg [data-sort]').forEach(b => {
+    const on = b.dataset.sort === (haveLoc ? sortMode : 'newest');
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
+
+// ── DIRECTIONS ──
+function directionsUrl(i) {
+  const c = coordsOf(i);
+  let dest;
+  if (c) dest = c.lat + ',' + c.lng;
+  else if (i.address && !/undisclosed|not heard/i.test(i.address)) dest = i.address + ', Seattle, WA';
+  else return null;
+  return isIOS
+    ? 'https://maps.apple.com/?daddr=' + encodeURIComponent(dest) + '&dirflg=d'
+    : 'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=' + encodeURIComponent(dest);
+}
+
+// ── CALL DETAIL SHEET ──
+let sheetReturnFocus = null;
+let sheetIncidentId = null;
+
+function openIncident(id) {
+  const i = incidentById.get(id);
+  if (!i) return;
+  sheetIncidentId = id;
+  const d = distanceTo(i);
+  const sc = i.scanner;
+  const p1 = i.priority === 1 && !sc;
+  const src = sourceOf(i);
+  const nws = i.source === 'NWS';
+  const dir = nws ? null : directionsUrl(i);
+
+  const kicker = `<div class="sh-kicker cat-${i.category}${sc ? ' is-scanner' : ''}"><i class="sw"></i>${sc ? 'Your scanner' : CAT_NAME[i.category]}${p1 ? '<span class="tag p1">P1</span>' : ''}${sc ? '<span class="tag unv">Unverified</span>' : ''}${sc && sc.emergency ? '<span class="tag emerg">Emergency</span>' : ''}</div>`;
+
+  const scannerBlock = sc ? `
+    ${sc.transcript ? `<blockquote class="sh-quote">“${esc(sc.transcript)}”</blockquote>` : ''}
+    <p class="sh-warn">Heard on SPD ${esc(sc.channel || '')} dispatch by your scanner and transcribed by machine. Words, units and addresses can be wrong, so confirm before you roll or pitch.</p>` : '';
+
+  const endsText = i.ends
+    ? i.ends.toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit', hour12: true, timeZone: SEATTLE_TZ })
+    : 'Until further notice';
+  const facts = nws ? [
+    ['Issued', clockTime(i.time)],
+    ['Ends', endsText],
+  ] : [
+    ['Dispatched', clockTime(i.time)],
+    ['Age', ageLong(i.time)],
+    ['Distance', d != null ? formatDist(d) : (coordsOf(i) ? 'Location off' : 'No location')],
+    sc ? ['Channel', 'SPD ' + (sc.channel || '?') + (sc.duration ? ', ' + Math.round(sc.duration) + ' sec' : '')]
+       : ['Incident', (i.raw && i.raw.incident_number) || 'Not given'],
+  ];
+  const sourceBlock = src.verified ? `<div class="sh-source">${ico('check')}<p><b>${esc(src.name)}</b>${esc(src.note)}</p></div>` : '';
+
+  document.getElementById('sheet-body').innerHTML = `
+    ${kicker}
+    <h2 class="sh-title" id="sheet-title" tabindex="-1">${esc(i.type)}</h2>
+    ${i.plain ? `<p class="sh-plain">${esc(i.plain)}</p>` : ''}
+    <p class="sh-addr">${esc(i.address)}</p>
+    ${scannerBlock}
+    <dl class="facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+    ${dir ? `<a class="btn btn-primary btn-block" href="${esc(dir)}" target="_blank" rel="noopener">${ico('nav')}Directions</a>`
+          : nws ? '' : `<button class="btn btn-quiet btn-block" disabled>${ico('nav')}No location to navigate to</button>`}
+    <div class="sh-grid">
+      <button class="btn btn-quiet" data-act="map"${coordsOf(i) ? '' : ' disabled'}>${ico('map')}Map</button>
+      <button class="btn btn-quiet" data-act="pitch">${ico('send')}Pitch</button>
+      <button class="btn btn-quiet" data-act="log">${ico('ledger')}Log</button>
+    </div>
+    ${sourceBlock}
+    <div class="sh-foot">
+      ${nws ? `<a class="text-btn" href="${esc(src.url)}" target="_blank" rel="noopener">Open NWS Seattle</a>` : '<button class="text-btn" data-act="copy">Copy address</button>'}
+      ${sc ? playButtonHtml(sc) : ''}
+    </div>`;
+
+  sheetReturnFocus = document.activeElement;
+  document.getElementById('scrim').classList.add('open');
+  const sheet = document.getElementById('sheet');
+  sheet.style.transform = '';
+  sheet.classList.add('open');
+  sheet.scrollTop = 0;
+  setTimeout(() => { const t = document.getElementById('sheet-title'); if (t) t.focus({ preventScroll: true }); }, 60);
+}
+
+function closeSheet() {
+  const sheet = document.getElementById('sheet');
+  if (!sheet.classList.contains('open')) return;
+  sheet.classList.remove('open');
+  sheet.style.transform = '';
+  document.getElementById('scrim').classList.remove('open');
+  sheetIncidentId = null;
+  if (sheetReturnFocus && document.body.contains(sheetReturnFocus)) sheetReturnFocus.focus({ preventScroll: true });
+  sheetReturnFocus = null;
+}
+
+function sheetAction(act, i) {
+  if (!i) return;
+  if (act === 'map') showOnMap(i);
+  else if (act === 'pitch') { closeSheet(); prefillPitch(i); }
+  else if (act === 'log') { closeSheet(); prefillLog(i); }
+  else if (act === 'copy') {
+    copyText(i.address).then(ok => toast(ok ? 'Address copied' : 'Couldn’t copy. Long-press the address instead.'));
+  }
+}
+
+// Swipe the sheet down to close it
+function wireSheetDrag() {
+  const sheet = document.getElementById('sheet');
+  let y0 = null, dy = 0;
+  sheet.addEventListener('touchstart', e => {
+    if (sheet.scrollTop > 0) { y0 = null; return; }
+    y0 = e.touches[0].clientY; dy = 0;
+  }, { passive: true });
+  sheet.addEventListener('touchmove', e => {
+    if (y0 === null) return;
+    dy = Math.max(0, e.touches[0].clientY - y0);
+    if (dy > 0) { sheet.classList.add('dragging'); sheet.style.transform = `translateY(${dy}px)`; }
+  }, { passive: true });
+  sheet.addEventListener('touchend', () => {
+    if (y0 === null) return;
+    sheet.classList.remove('dragging');
+    if (dy > 90) closeSheet(); else sheet.style.transform = '';
+    y0 = null;
+  });
+}
+
+// ── TOAST ──
+let toastTimer = null;
+function toast(text, actionLabel, action) {
+  const el = document.getElementById('toast');
+  const btn = document.getElementById('toast-act');
+  document.getElementById('toast-text').textContent = text;
+  btn.hidden = !actionLabel;
+  btn.textContent = actionLabel || '';
+  btn.onclick = () => { el.classList.remove('show'); if (action) action(); };
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), actionLabel ? 6000 : 3000);
+}
+
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; }
+  catch (e) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      return ok;
+    } catch (e2) { return false; }
+  }
+}
+
+// ── PITCH BUILDER ──
+let lastPitch = null;
+
+function renderStationOptions() {
+  const sel = document.getElementById('pitch-station');
+  const saved = localStorage.getItem('stringer_pitch_station');
+  sel.innerHTML = STATIONS.map(s => `<option value="${s.id}">${esc(s.name)}${s.phoneText ? ', ' + s.phoneText : ''}</option>`).join('');
+  if (saved && STATIONS.some(s => s.id === saved)) sel.value = saved;
+  sel.addEventListener('change', () => { localStorage.setItem('stringer_pitch_station', sel.value); updatePitchActions(); });
+}
+
+function pitchTypeFor(i) {
+  if (i.category === 'weather') return 'Flooding / Weather Event';
+  const t = i.type.toLowerCase();
+  if (/fire in building|structure|garage fire|shed fire|chimney|house fire|residential fire/.test(t)) return 'Structure Fire';
+  if (/brush|wildfire/.test(t)) return 'Major Fire / Wildfire';
+  if (/mvi|collision|crash|vehicle/.test(t)) return 'Vehicle Accident / Multi-Car';
+  if (/hazmat|hazardous|gas leak|spill/.test(t)) return 'Hazmat / Chemical Spill';
+  if (/shot|shooting|violence|stabbing/.test(t)) return 'Shooting / Gun Violence';
+  if (/pursuit|chase/.test(t)) return 'Police Chase / Pursuit';
+  if (/collapse/.test(t)) return 'Building Collapse';
+  if (/flood|water rescue/.test(t)) return 'Flooding / Weather Event';
+  return null;
+}
+
+function prefillPitch(i) {
+  const sel = document.getElementById('incident-type');
+  sel.querySelectorAll('option[data-from-call]').forEach(o => o.remove());
+  const mapped = pitchTypeFor(i);
+  if (mapped) {
+    sel.value = mapped;
+  } else {
+    const opt = document.createElement('option');
+    opt.textContent = i.type;
+    opt.setAttribute('data-from-call', '1');
+    sel.prepend(opt);
+    sel.value = i.type;
+  }
+  document.getElementById('pitch-location').value = /undisclosed|not heard/i.test(i.address) ? '' : i.address;
+  const t = i.time;
+  document.getElementById('pitch-time').value = t ? seattleHM(t) : '';
+  const from = document.getElementById('pitch-from');
+  from.className = 'from-call cat-' + i.category + (i.scanner ? ' is-scanner' : '');
+  from.innerHTML = `<span>From call: <b>${esc(i.type)}</b>, ${esc(i.address)}${i.scanner ? ' (unverified)' : ''}</span><button class="icon-btn" aria-label="Clear call" onclick="clearPitchFrom()">${ico('x')}</button>`;
+  from.hidden = false;
+  document.getElementById('pitch-result').hidden = true;
+  switchTab('pitch');
+}
+
+function clearPitchFrom() {
+  document.getElementById('pitch-from').hidden = true;
+}
+
+function loadPitchMe() {
+  const me = JSON.parse(localStorage.getItem('stringer_pitch_me') || '{}');
+  document.getElementById('pitch-name').value = me.name || '';
+  document.getElementById('pitch-contact').value = me.contact || '';
+  updateMeSummary();
+  if (!me.name || !me.contact) document.getElementById('pitch-me').open = true;
+}
+
+function savePitchMe() {
+  const me = {
+    name: document.getElementById('pitch-name').value.trim(),
+    contact: document.getElementById('pitch-contact').value.trim()
+  };
+  localStorage.setItem('stringer_pitch_me', JSON.stringify(me));
+  updateMeSummary();
+}
+
+function updateMeSummary() {
+  const n = document.getElementById('pitch-name').value.trim();
+  const c = document.getElementById('pitch-contact').value.trim();
+  document.getElementById('me-summary').textContent = [n, c].filter(Boolean).join(', ') || 'Not set';
+}
+
+function selectedStation() {
+  return STATIONS.find(s => s.id === document.getElementById('pitch-station').value) || STATIONS[0];
+}
+
+function buildPitch() {
+  const type = document.getElementById('incident-type').value;
+  const loc = document.getElementById('pitch-location').value || '[LOCATION]';
+  const time = document.getElementById('pitch-time').value;
+  const desc = document.getElementById('pitch-desc').value || '[DESCRIPTION]';
+  const station = selectedStation();
+  const format = document.getElementById('pitch-format').value;
+  const name = document.getElementById('pitch-name').value || '[YOUR NAME]';
+  const contact = document.getElementById('pitch-contact').value || '[CONTACT]';
+  savePitchMe();
+
+  const timeStr = time
+    ? new Date('1970-01-01T' + time).toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit',hour12:true})
+    : new Date().toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit',hour12:true,timeZone:SEATTLE_TZ});
+  const today = new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric',timeZone:SEATTLE_TZ});
+
+  const subject = `EXCLUSIVE FOOTAGE — ${type.toUpperCase()} — ${station.name.toUpperCase()}`;
+  const body = `Hi,
+
+I'm a freelance news videographer covering Seattle. I have exclusive footage available for immediate licensing.
+
+━━━━━━━━━━━━━━━━━━━━━━
+INCIDENT:  ${type}
+LOCATION:  ${loc}
+TIME:      ${timeStr} · ${today}
+FORMAT:    ${format}
+━━━━━━━━━━━━━━━━━━━━━━
+
+${desc}
+
+Ready to deliver immediately via Frame.io link, Dropbox share, or direct transfer.
+
+I'm calling your assignment desk now and pitching to other stations — first to confirm gets exclusivity.
+
+${name}
+${contact}
+
+— Shot on iPhone Pro · Available for ongoing stringer work in Seattle/King County`;
+
+  lastPitch = { subject, body };
+  document.getElementById('pitch-subject').textContent = subject;
+  document.getElementById('pitch-output').textContent = body;
+  document.getElementById('pitch-result').hidden = false;
+  updatePitchActions();
+  document.getElementById('pitch-result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function updatePitchActions() {
+  if (!lastPitch) return;
+  const s = selectedStation();
+  const call = document.getElementById('call-desk-btn');
+  call.hidden = !s.phone;
+  if (s.phone) call.href = 'tel:' + s.phone;
+  call.lastElementChild.textContent = 'Call ' + s.name;
+  const email = document.getElementById('email-btn');
+  email.href = 'mailto:' + (s.email || '') + '?subject=' + encodeURIComponent(lastPitch.subject) + '&body=' + encodeURIComponent(lastPitch.body);
+  document.getElementById('share-btn').hidden = !navigator.share;
+}
+
+function pitchText() {
+  return lastPitch ? 'SUBJECT: ' + lastPitch.subject + '\n\n' + lastPitch.body : '';
+}
+
+async function sharePitch() {
+  if (!lastPitch || !navigator.share) return;
+  try { await navigator.share({ title: lastPitch.subject, text: lastPitch.body }); }
+  catch (e) { /* share sheet dismissed */ }
+}
+
+function copyPitch() {
+  copyText(pitchText()).then(ok => {
+    const label = document.querySelector('#copy-btn span:last-child');
+    label.textContent = ok ? 'Copied' : 'Copy failed';
+    setTimeout(() => { label.textContent = 'Copy'; }, 2500);
+  });
+}
+
+function logFromPitch() {
+  const type = document.getElementById('incident-type').value;
+  const loc = document.getElementById('pitch-location').value;
+  document.getElementById('log-incident').value = (type + (loc ? ', ' + loc : ''));
+  document.getElementById('log-outcome').value = 'Filmed — pitching now';
+  switchTab('log');
+}
+
+function prefillLog(i) {
+  document.getElementById('log-incident').value = i.type + (/undisclosed|not heard/i.test(i.address) ? '' : ', ' + i.address);
+  document.getElementById('log-outcome').value = 'Filmed — pitching now';
+  switchTab('log');
+}
+
+// ── SHOOT LOG ──
+function saveLogs() { localStorage.setItem('stringer_logs', JSON.stringify(logs)); }
+
+function addLog() {
+  const incident = document.getElementById('log-incident').value.trim();
+  if (!incident) { document.getElementById('log-incident').focus(); return; }
+
+  const outcome = document.getElementById('log-outcome').value;
+  const price = parseFloat(document.getElementById('log-price').value) || 0;
+  const now = new Date();
+  const entry = {
+    incident, outcome, price,
+    time: now.toLocaleString('en-US', { month:'short', day:'numeric', hour:'2-digit', minute:'2-digit', hour12:true }),
+    ts: now.getTime()
+  };
+
+  logs.unshift(entry);
+  saveLogs();
+
+  document.getElementById('log-incident').value = '';
+  document.getElementById('log-price').value = '';
+  renderLog();
+  toast(price > 0 ? `Logged. ${money(price)} added.` : 'Logged.');
+}
+
+function removeLog(idx) {
+  const [gone] = logs.splice(idx, 1);
+  if (!gone) return;
+  saveLogs();
+  renderLog();
+  toast('Removed from your log.', 'Undo', () => { logs.splice(idx, 0, gone); saveLogs(); renderLog(); });
+}
+
+function money(n) { return '$' + Math.round(n).toLocaleString(); }
+
+function renderLog() {
+  const list = document.getElementById('log-list');
+  const total = logs.reduce((s, l) => s + (l.price || 0), 0);
+  const now = new Date();
+  const month = logs.filter(l => {
+    if (!l.ts) return false;
+    const d = new Date(l.ts);
+    return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
+  }).reduce((s, l) => s + (l.price || 0), 0);
+
+  document.getElementById('earnings-total').textContent = money(total);
+  document.getElementById('earn-month').textContent = money(month);
+  document.getElementById('shoot-count').textContent = logs.length;
+  document.getElementById('sold-count').textContent = logs.filter(l => /sold/i.test(l.outcome)).length;
+  document.getElementById('export-btn').hidden = logs.length === 0;
+
+  if (logs.length === 0) {
+    list.innerHTML = '<div class="empty"><b>No shoots logged yet.</b>Log every roll, sold or not. The pattern of what sells shows up fast.</div>';
+    return;
+  }
+
+  list.innerHTML = '<h2 class="group-title">History</h2>' + logs.map((l, idx) => {
+    const sold = /sold/i.test(l.outcome);
+    const pitching = /pitching/i.test(l.outcome);
+    return `<div class="log-row">
+      <div class="lr-main"><b>${esc(l.incident)}</b>
+        <span class="lr-meta"><span class="out${sold ? ' sold' : pitching ? ' pitching' : ''}">${esc(l.outcome)}</span><span>${esc(l.time)}</span></span>
+      </div>
+      <div class="lr-amt">${l.price > 0 ? money(l.price) : ''}</div>
+      <button class="icon-btn lr-del" aria-label="Remove ${esc(l.incident)} from log" data-del="${idx}">${ico('trash')}</button>
+    </div>`;
+  }).join('');
+}
+
+function exportLog() {
+  // Prefix cells a spreadsheet would treat as formulas
+  const cell = v => {
+    let s = String(v ?? '');
+    if (/^[=+\-@]/.test(s)) s = "'" + s;
+    return '"' + s.replace(/"/g, '""') + '"';
+  };
+  const rows = [['When', 'Incident', 'Outcome', 'Paid']]
+    .concat(logs.map(l => [l.time, l.incident, l.outcome, l.price || 0]));
+  const csv = rows.map(r => r.map(cell).join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'stringer-log-' + new Date().toISOString().slice(0, 10) + '.csv';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+// ── DESKS ──
+function renderDesks() {
+  document.getElementById('desk-list').innerHTML = STATIONS.map(s => {
+    const facts = [
+      s.phoneText && ['Desk', s.phoneText],
+      s.email && ['Tips', s.email],
+      s.windows && ['Best windows', s.windows],
+      ['Pays', s.pay],
+      ['Wants', s.focus],
+    ].filter(Boolean);
+    const actions = [];
+    if (s.phone) actions.push(`<a class="btn btn-primary btn-sm" href="tel:${s.phone}">${ico('phone')}Call desk</a>`);
+    if (s.submit) actions.push(`<a class="btn btn-quiet btn-sm" href="${esc(s.submit)}" target="_blank" rel="noopener">${ico('ext')}Send a tip</a>`);
+    if (s.email) actions.push(`<a class="btn btn-quiet btn-sm" href="mailto:${esc(s.email)}">${ico('mail')}Email</a>`);
+    (s.links || []).forEach(([label, url]) => actions.push(`<a class="btn btn-quiet btn-sm" href="${esc(url)}" target="_blank" rel="noopener">${ico('ext')}${esc(label)}</a>`));
+    return `<article class="desk">
+      <div class="desk-head"><h2 class="desk-name">${esc(s.name)}</h2><span class="desk-net">${esc(s.net)}</span></div>
+      <p class="desk-note">${esc(s.note)}</p>
+      <dl class="desk-facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+      <div class="desk-actions">${actions.join('')}</div>
+    </article>`;
+  }).join('');
+}
+
+// ── GEAR CHECKLIST ──
+function renderGear() {
+  document.querySelectorAll('[data-gear]').forEach(row => {
+    const on = !!gearState[row.dataset.gear];
+    row.classList.toggle('done', on);
+    row.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  renderMoreMenu();
+}
+
+function toggleGear(row) {
+  const k = row.dataset.gear;
+  if (gearState[k]) delete gearState[k]; else gearState[k] = true;
+  localStorage.setItem('stringer_gear', JSON.stringify(gearState));
+  renderGear();
+}
+
+function resetNightGear() {
+  Object.keys(gearState).forEach(k => { if (k.startsWith('n-')) delete gearState[k]; });
+  localStorage.setItem('stringer_gear', JSON.stringify(gearState));
+  renderGear();
+}
+
+// ── MORE MENU ──
+function renderMoreMenu() {
+  const a = document.getElementById('more-alerts-sub');
+  if (a) {
+    const alertsOn = alertPrefs.enabled && notificationsSupported() && Notification.permission === 'granted';
+    const pushOn = typeof pushState !== 'undefined' && pushState.status === 'ok';
+    a.textContent = alertsOn ? (pushOn ? 'On, even when the app is closed' : 'On while STRINGER is open') : 'Off';
+    a.classList.toggle('on', alertsOn);
+  }
+  const s = document.getElementById('more-scanner-sub');
+  if (s) {
+    s.textContent = scannerCfg.url ? `Connected, ${scannerIncidents.length} calls` : 'Not connected';
+    s.classList.toggle('on', !!scannerCfg.url);
+  }
+  const g = document.getElementById('more-gear-sub');
+  if (g) {
+    const night = document.querySelectorAll('#gear-night [data-gear]');
+    const done = [...night].filter(r => gearState[r.dataset.gear]).length;
+    g.textContent = done === night.length ? 'Ready to roll tonight' : `${done} of ${night.length} ready for tonight`;
+    g.classList.toggle('on', done === night.length);
+  }
+}
+
+// ── SERVICE WORKER ──
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js')
+      .then(reg => { swReg = reg; console.log('SW registered:', reg.scope); })
+      .catch(err => console.log('SW error:', err));
+  });
+  // Tapping a notification while the app is open sends its link here
+  navigator.serviceWorker.addEventListener('message', e => {
+    const m = /#call=([^&]+)/.exec((e.data && e.data.url) || '');
+    if (e.data && e.data.type === 'open-call' && m) openCallLink(decodeURIComponent(m[1]));
+  });
+}
+
+function openCallLink(id) {
+  if (incidentById.has(id)) { switchTab('feed'); openIncident(id); }
+  else pendingCallId = id;
+}
+
+// ── ALERTS ──
+function savePrefs() {
+  localStorage.setItem('stringer_alert_prefs', JSON.stringify(alertPrefs));
+}
+
+function notificationsSupported() {
+  return 'Notification' in window;
+}
+
+function inQuietHours() {
+  if (!alertPrefs.quiet) return false;
+  const now = new Date();
+  const cur = now.getHours() * 60 + now.getMinutes();
+  const [sh, sm] = alertPrefs.quietStart.split(':').map(Number);
+  const [eh, em] = alertPrefs.quietEnd.split(':').map(Number);
+  const start = sh * 60 + sm, end = eh * 60 + em;
+  // Overnight window (e.g. 22:00–06:00) wraps midnight
+  return start <= end ? (cur >= start && cur < end) : (cur >= start || cur < end);
+}
+
+function playAlertTone() {
+  if (!alertPrefs.sound) return;
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'square';
+    osc.frequency.value = 880;
+    gain.gain.setValueAtTime(0.08, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.35);
+  } catch (e) { /* audio may be blocked before user interaction */ }
+}
+
+function showAlert(title, body, tag, url) {
+  const opts = {
+    body,
+    tag,
+    icon: 'icons/icon-192.png',
+    badge: 'icons/icon-192.png',
+    data: { url: url || './' }
+  };
+  // iOS only allows notifications via the service worker registration
+  if (swReg && swReg.showNotification) {
+    swReg.showNotification(title, opts);
+  } else if (notificationsSupported()) {
+    new Notification(title, opts);
+  }
+  if (alertPrefs.vibrate && navigator.vibrate) navigator.vibrate([200, 100, 200]);
+  playAlertTone();
+}
+
+function incidentMatchesPrefs(incident) {
+  // Scanner calls alert only when opted in, and only when a call type was heard
+  // (not for every "copy" and unit check-in).
+  if (incident.scanner && (!alertPrefs.scanner || !incident.scanner.typed)) return false;
+  if (alertPrefs.p1Only && incident.priority !== 1) return false;
+  // "Other" covers rescues, gas leaks, crashes and alarms: only its P1 calls
+  // (extrications, water rescues, major gas leaks…) alert. Same rule on the push server.
+  const catOk = { fire: alertPrefs.fire, police: alertPrefs.police, medical: alertPrefs.medical, other: incident.priority === 1 };
+  if (!catOk[incident.category]) return false;
+  const c = coordsOf(incident);
+  // No coordinates → alert anyway rather than risk missing a P1
+  if (alertPrefs.radius > 0 && userLat && userLng && c) {
+    if (getDistanceMi(userLat, userLng, c.lat, c.lng) > alertPrefs.radius) return false;
+  }
+  return true;
+}
+
+function checkForAlerts(incidents, feed) {
+  const fresh = incidents.filter(i => !seenIds.has(i.id));
+
+  // Remember everything we've now seen (cap the stored list)
+  fresh.forEach(i => seenIds.add(i.id));
+  localStorage.setItem('stringer_seen_ids', JSON.stringify([...seenIds].slice(-500)));
+
+  // First fetch of each feed this session just seeds the seen list — no notification blast
+  if (!seededFeeds.has(feed)) { seededFeeds.add(feed); return; }
+
+  if (!alertPrefs.enabled || !notificationsSupported() || Notification.permission !== 'granted') return;
+  if (inQuietHours()) return;
+
+  const matches = fresh.filter(incidentMatchesPrefs);
+  if (matches.length === 0) return;
+
+  // Notify the top 3 individually, roll the rest into one summary
+  matches.slice(0, 3).forEach(i => {
+    let body = '📍 ' + i.address;
+    const d = distanceTo(i);
+    if (d != null) body += ' · ' + formatDist(d) + ' away';
+    const p1 = i.priority === 1 ? '⚡ P1 · ' : '';
+    const radio = i.scanner ? '📻 UNVERIFIED · ' : '';
+    if (i.scanner && i.scanner.transcript) body = '“' + i.scanner.transcript.slice(0, 120) + '” · ' + body;
+    showAlert(radio + p1 + getTypeEmoji(i.category) + ' ' + i.type, body, 'stringer-' + i.id, './#call=' + encodeURIComponent(i.id));
+  });
+  if (matches.length > 3) {
+    showAlert('🚨 ' + (matches.length - 3) + ' more new incidents', 'Open STRINGER for the full feed', 'stringer-more');
+  }
+}
+
+async function toggleAlertsEnabled() {
+  if (!notificationsSupported()) { renderAlertsPanel(); return; }
+  if (!alertPrefs.enabled) {
+    const perm = await Notification.requestPermission();
+    if (perm === 'granted') alertPrefs.enabled = true;
+  } else {
+    alertPrefs.enabled = false;
+  }
+  savePrefs();
+  renderAlertsPanel();
+  if (alertPrefs.enabled) syncPush(); else pushUnsubscribe();
+}
+
+function togglePref(key, el) {
+  alertPrefs[key] = !alertPrefs[key];
+  savePrefs();
+  schedulePushSync();
+  el.classList.toggle('on', !!alertPrefs[key]);
+  el.setAttribute('aria-checked', alertPrefs[key] ? 'true' : 'false');
+}
+
+function setRadius(val) {
+  alertPrefs.radius = parseFloat(val) || 0;
+  savePrefs();
+  schedulePushSync();
+}
+
+function setQuietTime() {
+  alertPrefs.quietStart = document.getElementById('quiet-start').value || alertPrefs.quietStart;
+  alertPrefs.quietEnd = document.getElementById('quiet-end').value || alertPrefs.quietEnd;
+  savePrefs();
+  schedulePushSync();
+}
+
+function sendTestAlert() {
+  if (!notificationsSupported() || Notification.permission !== 'granted') {
+    toast('Turn on alerts first. Notifications aren’t allowed yet.');
+    return;
+  }
+  showAlert('⚡ P1 · 🔥 Structure Fire (TEST)', '📍 3rd Ave & Pike St · 0.8 mi away', 'stringer-test');
+}
+
+function renderAlertsPanel() {
+  const status = document.getElementById('alert-status');
+  const toggleBtn = document.getElementById('alerts-toggle-btn');
+  const bell = document.getElementById('bell-btn');
+
+  document.getElementById('ios-install-note').hidden = !(isIOS && !isStandalone);
+
+  if (!notificationsSupported()) {
+    status.className = 'note warn';
+    status.textContent = isIOS
+      ? 'Add STRINGER to your Home Screen first (tap Share, then Add to Home Screen). iPhone only lets installed apps send alerts.'
+      : 'This browser can’t show notifications.';
+    toggleBtn.style.display = 'none';
+  } else if (Notification.permission === 'denied') {
+    status.className = 'note err';
+    status.textContent = 'Notifications are blocked. Allow them for STRINGER in your phone’s settings, then come back.';
+    toggleBtn.style.display = 'none';
+  } else if (alertPrefs.enabled && Notification.permission === 'granted') {
+    status.className = 'note ok';
+    status.textContent = 'Alerts are on. New calls that match your rules will notify you.';
+    toggleBtn.style.display = '';
+    toggleBtn.textContent = 'Turn off alerts';
+    toggleBtn.className = 'btn btn-line btn-block';
+  } else {
+    status.className = 'note';
+    status.textContent = 'Alerts are off. Turn them on to get notified about new calls that match your rules.';
+    toggleBtn.style.display = '';
+    toggleBtn.textContent = 'Turn on alerts';
+    toggleBtn.className = 'btn btn-primary btn-block';
+  }
+
+  const on = alertPrefs.enabled && notificationsSupported() && Notification.permission === 'granted';
+  bell.innerHTML = ico(on ? 'bell' : 'bellOff');
+  bell.classList.toggle('on', on);
+  bell.setAttribute('aria-label', on ? 'Alerts on' : 'Alerts off');
+
+  // Sync switches + inputs with saved prefs
+  document.querySelectorAll('#panel-alerts [data-pref]').forEach(row => {
+    const v = !!alertPrefs[row.dataset.pref];
+    row.classList.toggle('on', v);
+    row.setAttribute('aria-checked', v ? 'true' : 'false');
+  });
+  document.getElementById('pref-radius').value = String(alertPrefs.radius);
+  document.getElementById('quiet-start').value = alertPrefs.quietStart;
+  document.getElementById('quiet-end').value = alertPrefs.quietEnd;
+  renderPushStatus();
+  renderMoreMenu();
+}
+
+// ── BACKGROUND PUSH (alerts while the app is closed) ──
+// The push server (server/ in this repo) polls the fire feed and sends Web
+// Push messages; sw.js shows them. Here we subscribe this device and keep the
+// server's copy of the alert rules + last location in sync.
+const PUSH_SERVER_DEFAULT = ''; // e.g. 'https://stringer-push.fly.dev' once deployed
+let pushState = { status: 'idle', message: '' };
+let pushSyncTimer = null;
+let lastPushLocSync = JSON.parse(localStorage.getItem('stringer_push_loc') || 'null');
+
+function getPushServer() {
+  return (localStorage.getItem('stringer_push_server') || PUSH_SERVER_DEFAULT).trim().replace(/\/+$/, '');
+}
+
+function pushSupported() {
+  return 'serviceWorker' in navigator && 'PushManager' in window && notificationsSupported();
+}
+
+function setPushServer(val) {
+  const v = String(val || '').trim().replace(/\/+$/, '');
+  if (v && !/^https:\/\//i.test(v) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(v)) {
+    pushState = { status: 'error', message: 'The push server address must start with https://' };
+    renderPushStatus();
+    return;
+  }
+  const old = getPushServer();
+  if (v) localStorage.setItem('stringer_push_server', v); else localStorage.removeItem('stringer_push_server');
+  if (old && old !== v) pushUnsubscribe(old);
+  pushState = { status: 'idle', message: '' };
+  if (v && alertPrefs.enabled) syncPush(); else renderPushStatus();
+}
+
+function urlB64ToUint8Array(b64) {
+  const pad = '='.repeat((4 - b64.length % 4) % 4);
+  const raw = atob((b64 + pad).replace(/-/g, '+').replace(/_/g, '/'));
+  return Uint8Array.from(raw, c => c.charCodeAt(0));
+}
+
+function sameKey(buf, b64) {
+  if (!buf) return false;
+  const a = new Uint8Array(buf), b = urlB64ToUint8Array(b64);
+  return a.length === b.length && a.every((x, i) => x === b[i]);
+}
+
+async function pushApi(server, path, body) {
+  const res = await fetch(server + path, body ? {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+  } : { cache: 'no-store' });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw Object.assign(new Error(data.error || ('HTTP ' + res.status)), { status: res.status });
+  return data;
+}
+
+// Tell the service worker where the server is, for pushsubscriptionchange
+async function savePushConfigForSW(server, publicKey) {
+  try {
+    const cache = await caches.open('stringer-push-config');
+    await cache.put('./push-config.json', new Response(JSON.stringify({ server, publicKey, prefs: pushPrefs(), timeZone: pushTimeZone() })));
+  } catch (e) { /* not critical */ }
+}
+
+function pushPrefs() {
+  const { fire, police, medical, scanner, p1Only, radius, quiet, quietStart, quietEnd } = alertPrefs;
+  return { fire, police, medical, scanner, p1Only, radius, quiet, quietStart, quietEnd };
+}
+
+function pushTimeZone() {
+  try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) { return 'America/Los_Angeles'; }
+}
+
+async function syncPush() {
+  const server = getPushServer();
+  if (!server || !pushSupported() || !alertPrefs.enabled || Notification.permission !== 'granted') {
+    renderPushStatus();
+    return;
+  }
+  pushState = { status: 'working', message: 'Connecting to your push server…' };
+  renderPushStatus();
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    const { publicKey } = await pushApi(server, '/vapid-public-key');
+    let sub = await reg.pushManager.getSubscription();
+    // Server keys changed (or first time on this server) → resubscribe
+    // (Skip the check where the browser doesn't expose the key, so we don't
+    // churn the subscription on every launch.)
+    const subKey = sub && sub.options && sub.options.applicationServerKey;
+    if (sub && subKey && !sameKey(subKey, publicKey)) {
+      await sub.unsubscribe();
+      sub = null;
+    }
+    if (!sub) {
+      try {
+        sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64ToUint8Array(publicKey) });
+      } catch (e) {
+        throw Object.assign(new Error('this browser refused a push subscription: ' + (e.message || e)), { local: true });
+      }
+    }
+    const location = (userLat && userLng) ? { lat: userLat, lng: userLng } : null;
+    await pushApi(server, '/subscribe', { subscription: sub.toJSON(), prefs: pushPrefs(), location, timeZone: pushTimeZone() });
+    if (location) {
+      lastPushLocSync = { lat: userLat, lng: userLng, at: Date.now() };
+      localStorage.setItem('stringer_push_loc', JSON.stringify(lastPushLocSync));
+    }
+    localStorage.setItem('stringer_push_endpoint', sub.endpoint);
+    await savePushConfigForSW(server, publicKey);
+    pushState = { status: 'ok', message: '' };
+  } catch (err) {
+    console.log('Push sync failed:', err);
+    pushState = { status: 'error', message: (err.local ? 'Background push failed: ' + err.message : 'Can’t reach your push server (' + (err.message || err) + ')') + '. Alerts still work while the app is open.' };
+  }
+  renderPushStatus();
+}
+
+function schedulePushSync() {
+  if (!alertPrefs.enabled || !getPushServer()) return;
+  clearTimeout(pushSyncTimer);
+  pushSyncTimer = setTimeout(syncPush, 1500);
+}
+
+// Re-send location when it has moved ~a quarter mile or every 15 minutes
+function maybeSyncPushLocation() {
+  if (!alertPrefs.enabled || !getPushServer() || pushState.status === 'working') return;
+  const last = lastPushLocSync;
+  if (last && Date.now() - last.at < 15 * 60 * 1000 &&
+      getDistanceMi(last.lat, last.lng, userLat, userLng) < 0.25) return;
+  lastPushLocSync = { lat: userLat, lng: userLng, at: Date.now() }; // throttle even if the sync fails
+  syncPush();
+}
+
+async function pushUnsubscribe(server = getPushServer()) {
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.getSubscription();
+    const endpoint = (sub && sub.endpoint) || localStorage.getItem('stringer_push_endpoint');
+    if (sub) await sub.unsubscribe();
+    if (server && endpoint) await pushApi(server, '/unsubscribe', { endpoint }).catch(() => {});
+  } catch (e) { /* nothing to undo */ }
+  localStorage.removeItem('stringer_push_endpoint');
+  pushState = { status: 'idle', message: '' };
+  renderPushStatus();
+}
+
+async function sendTestPush() {
+  const server = getPushServer();
+  const endpoint = localStorage.getItem('stringer_push_endpoint');
+  if (!server || !endpoint) return;
+  const btn = document.getElementById('push-test-btn');
+  btn.disabled = true;
+  try {
+    await pushApi(server, '/test', { endpoint });
+    pushState = { status: 'ok', message: 'Test push sent. It should arrive in a few seconds; try it with the app closed too.' };
+  } catch (err) {
+    pushState = { status: 'error', message: err.status === 404 || err.status === 410
+      ? 'The server no longer has this phone. Turn alerts off and on again to reconnect.'
+      : 'Test push failed (' + err.message + ').' };
+  }
+  btn.disabled = false;
+  renderPushStatus();
+}
+
+function renderPushStatus() {
+  const el = document.getElementById('push-status');
+  const input = document.getElementById('push-server-url');
+  const testBtn = document.getElementById('push-test-btn');
+  if (!el) return;
+  const server = getPushServer();
+  if (document.activeElement !== input) input.value = localStorage.getItem('stringer_push_server') || '';
+  input.placeholder = PUSH_SERVER_DEFAULT || 'https://your-push-server.example';
+  testBtn.style.display = 'none';
+
+  let cls = 'note', text;
+  if (!pushSupported()) {
+    cls += ' warn';
+    text = isIOS && !isStandalone
+      ? 'Background alerts need STRINGER on your Home Screen (iOS 16.4 or later).'
+      : 'This browser doesn’t support background alerts.';
+  } else if (!server) {
+    text = 'Off. Add your push server address below to get alerts while STRINGER is closed.';
+  } else if (!alertPrefs.enabled || Notification.permission !== 'granted') {
+    text = 'Ready. Turn on alerts above to connect this phone.';
+  } else if (pushState.status === 'working') {
+    cls += ' warn'; text = pushState.message;
+  } else if (pushState.status === 'error') {
+    cls += ' err'; text = pushState.message;
+  } else if (pushState.status === 'ok') {
+    cls += ' ok';
+    text = pushState.message || 'On. You’ll get alerts even with STRINGER closed.';
+    testBtn.style.display = '';
+  } else {
+    text = 'Connecting to your push server…';
+  }
+  el.className = cls;
+  el.textContent = text;
+  renderMoreMenu();
+}
+
+// ── EVENTS ──
+function wireEvents() {
+  document.querySelectorAll('.nav-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+  document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.open)));
+  document.querySelectorAll('#filter-chips .chip').forEach(c => c.addEventListener('click', () => setFilter(c.dataset.filter)));
+  document.querySelectorAll('.seg [data-sort]').forEach(b => b.addEventListener('click', () => setSort(b.dataset.sort)));
+  document.querySelectorAll('button[data-gear]').forEach(r => r.addEventListener('click', () => toggleGear(r)));
+
+  // Feed rows + lead open the call; play buttons and the lead's own buttons act directly
+  const onFeedClick = e => {
+    const play = e.target.closest('.play-btn');
+    if (play) { e.stopPropagation(); playScanner(play); return; }
+    if (e.target.closest('[data-stop]')) return; // the lead's Directions link
+    const card = e.target.closest('[data-id]');
+    if (!card) return;
+    const act = e.target.closest('[data-act]');
+    if (act) { sheetAction(act.dataset.act, incidentById.get(card.dataset.id)); return; }
+    openIncident(card.dataset.id);
+  };
+  ['incident-list', 'lead-slot'].forEach(id => {
+    const el = document.getElementById(id);
+    el.addEventListener('click', onFeedClick);
+  });
+
+  document.getElementById('sheet').addEventListener('click', e => {
+    const play = e.target.closest('.play-btn');
+    if (play) { playScanner(play); return; }
+    const act = e.target.closest('[data-act]');
+    if (act && !act.disabled) sheetAction(act.dataset.act, incidentById.get(sheetIncidentId));
+  });
+  document.getElementById('scrim').addEventListener('click', closeSheet);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+  wireSheetDrag();
+
+  document.getElementById('log-list').addEventListener('click', e => {
+    const del = e.target.closest('[data-del]');
+    if (del) removeLog(parseInt(del.dataset.del, 10));
+  });
+
+  ['pitch-name', 'pitch-contact'].forEach(id => document.getElementById(id).addEventListener('change', savePitchMe));
+
+  // Sticky feed header gets a hairline once the list scrolls under it
+  const content = document.getElementById('content');
+  content.addEventListener('scroll', () => {
+    document.getElementById('feed-head').classList.toggle('stuck', content.scrollTop > 4);
+  }, { passive: true });
+
+  // Coming back to the app: refresh if the data is more than a minute old
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return;
+    updateClock();
+    if (!lastFetchTime || Date.now() - lastFetchTime > 60 * 1000) fetchAllFeeds();
+    fetchScanner();
+  });
+
+  window.addEventListener('hashchange', () => {
+    const m = /#call=([^&]+)/.exec(location.hash);
+    if (m) { history.replaceState(null, '', location.pathname + location.search); openCallLink(decodeURIComponent(m[1])); }
+  });
+
+  // iOS install hint (until dismissed)
+  const banner = document.getElementById('install-banner');
+  if (isIOS && !isStandalone && !localStorage.getItem('stringer_install_dismissed')) banner.hidden = false;
+  document.getElementById('install-close').addEventListener('click', () => {
+    banner.hidden = true;
+    localStorage.setItem('stringer_install_dismissed', '1');
+  });
+}
+
+// ── START ──
+function init() {
+  hydrateIcons();
+  applyScannerSetupLink();
+  const m = /#call=([^&]+)/.exec(location.hash);
+  if (m) { pendingCallId = decodeURIComponent(m[1]); history.replaceState(null, '', location.pathname + location.search); }
+
+  wireEvents();
+  updateClock();
+  setInterval(updateClock, 5000);
+  updateSortButtons();
+  initGeolocation();
+
+  renderStationOptions();
+  renderDesks();
+  loadPitchMe();
+  renderLog();
+  renderGear();
+  renderScannerSettings();
+  renderAlertsPanel();
+
+  restoreCachedFeed();
+  fetchAllFeeds();
+  fetchScanner();
+  fetchNWS();
+  setInterval(fetchNWS, 10 * 60 * 1000);
+  // The city updates its feed about every 5 minutes; checking every 2 keeps
+  // the worst-case delay down without hammering it.
+  setInterval(fetchAllFeeds, 2 * 60 * 1000);
+  setInterval(fetchScanner, 60 * 1000);
+  // Keep "12m" ages honest while the app sits open
+  setInterval(() => {
+    if (document.visibilityState === 'visible' && currentTab === 'feed' && allIncidents.length) renderIncidents();
+  }, 60 * 1000);
+
+  // Re-sync on every launch: refreshes location, and recovers if the browser
+  // rotated the subscription while the app was closed.
+  if (alertPrefs.enabled && getPushServer()) {
+    window.addEventListener('load', () => setTimeout(syncPush, 2000));
+  }
+}
+
+init();
+</script>
+</body>
+</html>
