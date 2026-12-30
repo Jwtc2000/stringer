@@ -5,6 +5,7 @@ export const DEFAULT_PREFS = {
   fire: true,
   police: true,
   medical: false,
+  traffic: false, // WSDOT highway crashes; opt-in
   scanner: false, // your own SPD scanner (unverified transcripts); opt-in
   p1Only: false,
   radius: 0,
@@ -60,6 +61,8 @@ export function incidentMatches(incident, sub) {
   // "Other" covers rescues, gas leaks, crashes and alarms: only its P1 calls
   // (extrications, water rescues, major gas leaks…) alert. Same rule in the app.
   const catOk = { fire: prefs.fire, police: prefs.police, medical: prefs.medical, other: incident.priority === 1 };
+  // Highways: crashes only, not stalled cars or debris
+  catOk.traffic = prefs.traffic && !!incident.crash;
   if (!catOk[incident.category]) return false;
   const loc = sub.location;
   if (prefs.radius > 0 && loc && Number.isFinite(loc.lat) && Number.isFinite(loc.lng)) {
@@ -74,7 +77,7 @@ export function incidentMatches(incident, sub) {
 // Clean up whatever the app sent so a bad client can't store junk.
 export function sanitizePrefs(input = {}) {
   const out = { ...DEFAULT_PREFS };
-  for (const k of ['fire', 'police', 'medical', 'scanner', 'p1Only', 'quiet']) {
+  for (const k of ['fire', 'police', 'medical', 'traffic', 'scanner', 'p1Only', 'quiet']) {
     if (k in input) out[k] = !!input[k];
   }
   const r = Number(input.radius);
@@ -107,8 +110,9 @@ export function formatAlert(incident, sub) {
     const mi = getDistanceMi(loc.lat, loc.lng, incident.lat, incident.lng);
     body += ' · ' + (mi < 0.1 ? '<0.1mi' : mi.toFixed(1) + 'mi') + ' from your last spot';
   }
-  const emoji = { fire: '🔥', police: '🚔', medical: '🚑', other: '📍' }[incident.category] || '📍';
+  const emoji = { fire: '🔥', police: '🚔', medical: '🚑', traffic: '🚗', other: '📍' }[incident.category] || '📍';
   const p1 = incident.priority === 1 ? '⚡ P1 · ' : '';
+  if (incident.units?.length >= 6) body += ' · ' + incident.units.length + ' units';
   if (incident.scanner) {
     // Same wording as the in-app scanner alert: always flagged unverified.
     if (incident.transcript) body = '“' + incident.transcript.slice(0, 120) + '” · ' + body;

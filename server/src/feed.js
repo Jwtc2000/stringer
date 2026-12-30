@@ -32,14 +32,22 @@ export function normalize(rows) {
     lat: i.lat,
     lng: i.lng,
     category: i.category,
-    priority: i.priority
+    priority: i.priority,
+    units: i.units
   }));
 }
 
-export async function fetchFeed({ url, appToken, fetchImpl = fetch, timeoutMs = 20000 } = {}) {
+// Raw open-data rows; `normalize` turns them into incidents.
+export async function fetchRows({ url, appToken, fetchImpl = fetch, timeoutMs = 20000 } = {}) {
   const headers = { Accept: 'application/json' };
   if (appToken) headers['X-App-Token'] = appToken;
   const res = await fetchImpl(url || sfdFeedUrl(), { headers, signal: AbortSignal.timeout(timeoutMs) });
   if (!res.ok) throw new Error(`Feed HTTP ${res.status}`);
-  return normalize(await res.json());
+  const rows = await res.json();
+  if (!Array.isArray(rows)) throw new Error('Feed did not return a list');
+  return rows;
+}
+
+export async function fetchFeed(options) {
+  return normalize(await fetchRows(options));
 }

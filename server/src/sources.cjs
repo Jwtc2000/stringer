@@ -34,6 +34,13 @@
       note: 'Official weather alert for the Seattle area.',
       url: 'https://www.weather.gov/sew/'
     },
+    WSDOT: {
+      short: 'WSDOT',
+      name: 'Data provided by WSDOT',
+      verified: true,
+      note: 'Highway alert from the Washington State Department of Transportation. Details can change or be incomplete.',
+      url: 'https://wsdot.com/travel/real-time/map'
+    },
     SCANNER: {
       short: 'SCANNER',
       name: 'Your scanner (machine transcript of SPD radio)',
@@ -205,6 +212,9 @@
         lng: Number.isFinite(lng) && lng !== 0 ? lng : null,
         category: cls.category,
         priority: cls.priority,
+        // Only the Fire Department's live page has these (via the push server)
+        units: d.units ? String(d.units).trim().split(/\s+/) : [],
+        active: typeof d.active === 'boolean' ? d.active : null,
         raw: d
       };
       // If the city ever lists one incident twice (type upgraded), keep the newest row
@@ -246,12 +256,95 @@
     }).filter(Boolean);
   }
 
+  // ── WSDOT HIGHWAY ALERTS AND CAMERAS ──
+  const SEATTLE = { lat: 47.6062, lng: -122.3321 };
+  const WSDOT_RADIUS_MI = 30;
+
+  function milesBetween(a, b) {
+    const rad = Math.PI / 180;
+    const h = Math.sin((b.lat - a.lat) * rad / 2) ** 2 +
+      Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin((b.lng - a.lng) * rad / 2) ** 2;
+    return 7917.6 * Math.asin(Math.min(1, Math.sqrt(h)));
+  }
+
+  // WSDOT's JSON dates: "/Date(928174800000-0700)/" (the number is UTC)
+  function parseWsdotDate(s) {
+    const m = /\/Date\((-?\d+)/.exec(String(s || ''));
+    return m ? new Date(+m[1]) : null;
+  }
+
+  function wsdotPoint(loc) {
+    const lat = Number(loc && loc.Latitude), lng = Number(loc && loc.Longitude);
+    return lat && lng ? { lat, lng } : null;
+  }
+
+  // WSDOT writes routes as "005" or "099"; people say I-5 and SR 99
+  function roadName(name) {
+    const m = /^\s*0*(\d{1,3})\s*$/.exec(String(name || ''));
+    if (!m) return String(name || '').trim();
+    const n = +m[1];
+    return ([5, 82, 90, 182, 205, 405, 705].includes(n) ? 'I-' : [2, 12, 97, 101, 195, 395, 730].includes(n) ? 'US ' : 'SR ') + n;
+  }
+
+  // Planned work and travel notices aren't news; everything else is kept.
+  const WSDOT_SKIP = /construction|maintenance|road ?work|special event|ferr|restriction|weather|pass report/i;
+  const WSDOT_CRASH = /collision|crash|accident/i;
+
+  // alerts: raw HighwayAlerts JSON. Returns open incidents near Seattle.
+  function normalizeWSDOT(alerts) {
+    if (!Array.isArray(alerts)) throw new Error('WSDOT did not return a list');
+    return alerts.map(a => {
+      const category = String(a.EventCategory || '').trim();
+      const headline = String(a.HeadlineDescription || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+      const start = a.StartRoadwayLocation || {};
+      const at = wsdotPoint(start) || wsdotPoint(a.EndRoadwayLocation);
+      if (WSDOT_SKIP.test(category) || /closed/i.test(a.EventStatus || '')) return null;
+      if (!at || milesBetween(SEATTLE, at) > WSDOT_RADIUS_MI) return null;
+      const time = parseWsdotDate(a.StartTime) || parseWsdotDate(a.LastUpdatedTime);
+      const road = [roadName(start.RoadName), start.Direction].filter(Boolean).join(' ');
+      return {
+        id: 'wsdot|' + a.AlertID,
+        source: 'WSDOT',
+        verified: true,
+        type: category || 'Highway alert',
+        plain: headline || null,
+        address: [road, start.Description].filter(Boolean).join(', ') || 'State highway',
+        time,
+        timeKnown: !!time,
+        lat: at.lat,
+        lng: at.lng,
+        category: 'traffic',
+        priority: 2,
+        crash: WSDOT_CRASH.test(category),
+        impact: String(a.Priority || '').trim() || null
+      };
+    }).filter(Boolean).sort((a, b) => (b.time || 0) - (a.time || 0));
+  }
+
+  // Only https pictures: the app is served over https
+  function normalizeCameras(cameras) {
+    if (!Array.isArray(cameras)) throw new Error('WSDOT did not return a camera list');
+    return cameras.filter(c => c.IsActive !== false && /^https?:\/\//i.test(c.ImageURL || '')).map(c => ({
+      title: String(c.Title || 'Highway camera').trim(),
+      image: c.ImageURL.replace(/^http:/i, 'https:'),
+      owner: String(c.CameraOwner || '').trim() || null,
+      ...(wsdotPoint({ Latitude: c.DisplayLatitude, Longitude: c.DisplayLongitude }) || wsdotPoint(c.CameraLocation))
+    })).filter(c => c.lat && milesBetween(SEATTLE, c) <= WSDOT_RADIUS_MI);
+  }
+
+  function camerasNear(point, cameras, { miles = 0.5, max = 2 } = {}) {
+    if (!point || point.lat == null || point.lng == null) return [];
+    return cameras.map(c => ({ c, d: milesBetween(point, c) }))
+      .filter(x => x.d <= miles).sort((a, b) => a.d - b.d).slice(0, max).map(x => x.c);
+  }
+
   return {
     SOURCES, sourceInfo,
     SFD_RULES, classifySFD,
     parseSeattleTime, seattleFloating, pacificOffsetMinutes,
     cleanAddress,
     SFD_FEED_BASE, sfdFeedUrl, sfdId, normalizeSFD,
-    NWS_URL, normalizeNWS
+    NWS_URL, normalizeNWS,
+    parseWsdotDate, normalizeWSDOT, normalizeCameras, camerasNear, milesBetween
   };
 });
