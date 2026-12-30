@@ -36,13 +36,15 @@ Encrypted calls are skipped.
 
 ## What STRINGER shows
 
-Each transcribed call becomes a feed card with a dashed edge, a yellow
-**UNVERIFIED** badge, the transcript in quotes, the guessed call type and
-location, and a ▶ PLAY button for the original audio. Scanner calls:
+Each transcribed call shows on **Now** with a yellow **Unverified** tag, the
+transcript in quotes, the guessed call type and location, and a button to play
+the original audio. Scanner calls:
 
 - are never marked Priority 1, however serious they sound;
-- have their own **📻 SCANNER** filter;
-- only alert you if you turn on *📻 My scanner* under Alerts, and even then
+- are listed inside a Seattle Fire call when they are close to it in place and
+  time, still marked unverified;
+- can be hidden under **Setup → Feeds → Your scanner**;
+- only alert you if you turn on *My scanner* under Setup → Alerts, and even then
   only when a call type was heard (not for every "copy");
 - appear on the map only if geocoding is on and the address was a block or
   street number (intersections can't be geocoded reliably).

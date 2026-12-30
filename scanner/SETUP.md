@@ -153,10 +153,10 @@ docker compose run --rm scanner link
 
 Open the printed link on your phone (AirDrop or message it to yourself).
 STRINGER saves the address and key and removes them from the address bar.
-Or enter both by hand under **Live → 📻 My Scanner → Save & test**.
+Or enter both by hand under **Setup → My scanner → Save and test**.
 
-You should see *Connected · N calls* and 📻 cards in the feed. To get
-notified, turn on **Alerts → 📻 My scanner (unverified)**.
+You should see *Connected. N calls* and calls marked **Unverified** on Now. To get
+notified, turn on **Setup → Alerts → My scanner (unverified)**.
 
 ## 8. Alerts while the app is closed (optional)
 
@@ -169,7 +169,7 @@ SCANNER_API_KEY=<same key as scanner/deploy/.env>
 ```
 
 See `server/README.md` ("Your own SPD scanner"). Scanner pushes only go to
-phones with **Alerts → 📻 My scanner (unverified)** turned on.
+phones with **Setup → Alerts → My scanner (unverified)** turned on.
 
 ## Native install (no Docker)
 

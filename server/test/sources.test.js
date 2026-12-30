@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import sources from '../src/sources.cjs';
 import { normalize } from '../src/feed.js';
 
-const { classifySFD, parseSeattleTime, cleanAddress, normalizeSFD, normalizeNWS, sfdFeedUrl, seattleFloating } = sources;
+const { classifySFD, headline, parseSeattleTime, cleanAddress, normalizeSFD, normalizeNWS, sfdFeedUrl, seattleFloating } = sources;
 
 test('server copy matches the app copy of sources.js', () => {
   const root = fileURLToPath(new URL('../../sources.js', import.meta.url));
@@ -107,4 +107,15 @@ test('NWS alerts: expired and test alerts dropped, severe ones are P1', () => {
   assert.deepEqual(out.map(a => [a.type, a.priority]), [['Wind Advisory', 2], ['High Wind Warning', 1]]);
   assert.equal(out[0].address, 'City of Seattle, Bellevue');
   assert.equal(out[0].category, 'weather');
+});
+
+test('headlines are plain words, and unknown types keep the city wording', () => {
+  assert.equal(headline('Fire in Building'), 'Building fire');
+  assert.equal(headline('Fire In Single Family Res'), 'House fire');
+  assert.equal(headline('Scenes Of Violence 7'), 'Violent scene');
+  assert.equal(headline('Scenes Of Violence Major'), 'Major violent scene');
+  assert.equal(headline('Automatic Medical Alarm'), 'Medical alarm');
+  assert.equal(headline('Auto Fire Alarm'), 'Automatic alarm');
+  assert.equal(headline('Medic Response- Overdose'), 'Possible overdose');
+  assert.equal(headline('Something New'), 'Something New');
 });

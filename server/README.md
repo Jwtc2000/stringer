@@ -5,7 +5,7 @@ Sends STRINGER incident alerts to your phone **while the app is closed**.
 The app on GitHub Pages is static, so it can only check the feed while it's open.
 This small Node server does the watching instead: it polls the Seattle Fire
 real-time 911 feed (`kzjm-xkqj`) every minute and sends a Web Push message
-for each new incident that matches the rules you set in the app's Alerts tab
+for each new incident that matches the rules you set in the app under Setup → Alerts
 (categories, P1 only, distance radius, quiet hours). The phone's service worker
 (`sw.js`) shows it as a notification.
 
@@ -59,7 +59,7 @@ successful poll.
 
 ## 3. Connect your phone
 
-1. Open STRINGER → **Alerts** tab → **Background Push** → paste the server URL.
+1. Open Stringer → **Setup** → **Alerts** → **Alerts while Stringer is closed** → paste the server URL.
 2. Tap **Enable alerts** (on iPhone the app must be on the Home Screen, iOS 16.4+).
 3. The status turns green: **Background push on**. Tap **Send test push**, then
    close the app and tap it again from another screen to be sure.
@@ -114,8 +114,8 @@ its transcribed SPD dispatch calls too. Set:
 | `SCANNER_FEED_URL` | the scanner's base URL as this server can reach it, e.g. `http://127.0.0.1:8788` when both run on the same machine |
 | `SCANNER_API_KEY` | the same key as the scanner's `.env` |
 
-Scanner pushes are **off unless the phone turns on "📻 My scanner (unverified)"**
-in the Alerts tab. They are titled `📻 UNVERIFIED`, quote the transcript, are
+Scanner pushes are **off unless the phone turns on "My scanner (unverified)"**
+under Setup → Alerts. They are titled `📻 UNVERIFIED`, quote the transcript, are
 never Priority 1, and only fire when a call type was heard (not for every
 "copy"). The scanner's first poll only seeds, like the fire feed, and either
 feed can be down without stopping the other (`/health` shows both under `feeds`).
