@@ -5,11 +5,15 @@ It runs in the browser and installs to a phone's Home Screen.
 
 **Live app: <https://jwtc2000.github.io/stringer/>**
 
-- **Live**: Seattle Fire 911 calls and National Weather Service alerts, each
-  labeled with its source.
-- **Map**: the same incidents on a map, with your location.
-- **Pitch**: builds a pitch to send to a news desk.
-- **Log**: keeps track of your shoots.
+- **Now**: Seattle Fire 911 calls and National Weather Service alerts on one
+  screen with a map. The biggest call comes first and routine calls are folded
+  away. Each call shows who is reporting it.
+- **Runs**: one record per call you go to, from rolling to on scene, pitched
+  and paid. The pitch is filled in from the call.
+- **Setup**: feeds, alerts, news desks, gear and links.
+
+Runs are saved in your browser on that device. Use **Export as CSV** in Runs to
+keep a copy.
 
 ## The three parts
 

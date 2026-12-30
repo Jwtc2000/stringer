@@ -1,13 +1,13 @@
 {
-  "name": "STRINGER // SEATTLE",
-  "short_name": "STRINGER",
-  "description": "Live incident feed, map, pitch builder and shoot log for Seattle stringers",
+  "name": "Stringer: Seattle incidents",
+  "short_name": "Stringer",
+  "description": "Live Seattle calls on a map, and every run from rolling to paid",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0e1319",
-  "theme_color": "#0e1319",
+  "background_color": "#212427",
+  "theme_color": "#212427",
   "icons": [
     {
       "src": "icons/icon-192.png",

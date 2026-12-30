@@ -123,6 +123,65 @@
     return { category: 'other', priority: 2, plain: null, hide: false };
   }
 
+  // ── HEADLINES ──
+  // What the app calls each Seattle Fire call type: a few plain words. First
+  // match wins; anything unlisted keeps the city's own wording.
+  const HEADLINES = [
+    [/^fire in (a )?single family/i, 'House fire'],
+    [/highrise|high.rise/i, 'High-rise fire'],
+    [/^fire in/i, 'Building fire'],
+    [/^multiple casualty|^mci\b/i, 'Mass-casualty call'],
+    [/^mayday/i, 'Firefighter mayday'],
+    [/^help the fire ?fighter/i, 'Firefighters need help'],
+    [/^scenes? of violence major/i, 'Major violent scene'],
+    [/^scenes? of violence/i, 'Violent scene'],
+    [/derail/i, 'Train derailment'],
+    [/^tunnel fire/i, 'Tunnel fire'],
+    [/^marine fire/i, 'Boat fire'],
+    [/^vessel sinking/i, 'Boat sinking'],
+    [/^water rescue standby/i, 'Water rescue standby'],
+    [/^water rescue/i, 'Water rescue'],
+    [/^rescue extrication/i, 'Person trapped'],
+    [/^rescue (heavy|confined|rope|trench)/i, 'Technical rescue'],
+    [/^rescue elevator/i, 'Stuck elevator'],
+    [/^rescue lock/i, 'Lockout'],
+    [/^tanker fire/i, 'Tanker fire'],
+    [/^brush fire major/i, 'Large brush fire'],
+    [/^brush fire/i, 'Brush fire'],
+    [/^natural gas leak major/i, 'Major gas leak'],
+    [/^natural gas/i, 'Gas smell or leak'],
+    [/^automatic medical alarm/i, 'Medical alarm'],
+    [/co detector/i, 'Carbon monoxide alarm'],
+    [/alarm|^afa\d?\b/i, 'Automatic alarm'],
+    [/^law enforcement standby/i, 'Standing by for police'],
+    [/^mvi.*(freeway|major)/i, 'Freeway or major crash'],
+    [/^mvi|tunnel mvi/i, 'Crash'],
+    [/^mutual aid/i, 'Helping a nearby city'],
+    [/overdose/i, 'Possible overdose'],
+    [/^(bc )?medic|^med resp|^multiple medic|^single medic|^tunnel medic/i, 'Medic call'],
+    [/^(bc )?aid response|^encampment aid/i, 'Aid call'],
+    [/^low acuity/i, 'Minor medical call'],
+    [/^trans to amr/i, 'Private ambulance'],
+    [/^hang-up/i, '911 hang-up'],
+    [/^car fire freeway/i, 'Car fire on the freeway'],
+    [/^rubbish fire/i, 'Trash fire'],
+    [/^illegal burn/i, 'Outdoor burning'],
+    [/^tran?s?former fire/i, 'Transformer fire'],
+    [/^food on the stove/i, 'Cooking fire'],
+    [/^wires down/i, 'Power lines down'],
+    [/hazmat|hazardous|haz.?adv/i, 'Hazardous materials'],
+    [/fuel spill/i, 'Fuel spill'],
+    [/^water job major/i, 'Major water leak'],
+    [/^water job/i, 'Water leak'],
+    [/^event - special event/i, 'Planned event']
+  ];
+
+  function headline(type) {
+    const t = String(type || '').trim();
+    const hit = HEADLINES.find(([re]) => re.test(t));
+    return hit ? hit[1] : t;
+  }
+
   // ── TIME ──
   // data.seattle.gov "floating" timestamps (2026-12-20T23:13:00.000) carry no
   // time zone and are Seattle local time. new Date() would read them in the
@@ -248,7 +307,7 @@
 
   return {
     SOURCES, sourceInfo,
-    SFD_RULES, classifySFD,
+    SFD_RULES, classifySFD, headline,
     parseSeattleTime, seattleFloating, pacificOffsetMinutes,
     cleanAddress,
     SFD_FEED_BASE, sfdFeedUrl, sfdId, normalizeSFD,

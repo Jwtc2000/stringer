@@ -1,6 +1,6 @@
-// STRINGER//SEA service worker — offline shell cache + notification handling
+// Stringer service worker — offline shell cache + notification handling
 
-const CACHE_NAME = 'stringer-v7';
+const CACHE_NAME = 'stringer-v8';
 // Written by the page (index.html → savePushConfigForSW); not part of the shell cache
 const PUSH_CONFIG_CACHE = 'stringer-push-config';
 const CACHEABLE_HOSTS = new Set(['unpkg.com', 'fonts.googleapis.com', 'fonts.gstatic.com']);
