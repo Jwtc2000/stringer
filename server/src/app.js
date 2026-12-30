@@ -1,6 +1,7 @@
 // HTTP API the STRINGER app talks to.
 //   GET  /health            → { ok, subscriptions, lastPoll }
 //   GET  /vapid-public-key  → { publicKey }
+//   GET  /feed.json         → live fire calls and highway alerts for the app
 //   POST /subscribe         { subscription, prefs, location?, timeZone? } — create or update
 //   POST /unsubscribe       { endpoint }
 //   POST /test              { endpoint } — send a test push to that phone
@@ -34,7 +35,7 @@ function readJson(req) {
   });
 }
 
-export function createApp({ store, vapidPublicKey, send, allowedOrigins = [], status = () => ({}) }) {
+export function createApp({ store, vapidPublicKey, send, allowedOrigins = [], status = () => ({}), feed = () => null }) {
   const allowAll = allowedOrigins.length === 0;
 
   return http.createServer(async (req, res) => {
@@ -57,7 +58,12 @@ export function createApp({ store, vapidPublicKey, send, allowedOrigins = [], st
       if (req.method === 'GET' && path === '/health') {
         return reply(200, { ok: true, subscriptions: store.listSubscriptions().length, ...status() });
       }
+      if (req.method === 'GET' && path === '/feed.json') {
+        const body = feed();
+        return body ? reply(200, body) : reply(503, { error: 'No feed data yet' });
+      }
       if (req.method === 'GET' && path === '/vapid-public-key') {
+        if (!vapidPublicKey) return reply(503, { error: 'Push is not set up on this server' });
         return reply(200, { publicKey: vapidPublicKey });
       }
       if (req.method === 'POST' && path === '/subscribe') {

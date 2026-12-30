@@ -42,6 +42,7 @@
   --patrol: #5ea2ff;
   --static: #b49cff;
   --other: #8c98a6;
+  --road: #d98fd0;    /* highway alerts (WSDOT) */
   --storm: #e8d06a;   /* weather alerts (NWS) */
   --cash: #3fd39b;
   --display: 'Big Shoulders', 'Arial Narrow', 'Helvetica Neue', sans-serif;
@@ -56,6 +57,7 @@
 .cat-police { --cat: var(--patrol); }
 .cat-other { --cat: var(--other); }
 .cat-weather { --cat: var(--storm); }
+.cat-traffic { --cat: var(--road); }
 .is-scanner { --cat: var(--static); }
 
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -685,6 +687,11 @@ details.me[open] summary { margin-bottom: 4px; }
 .sh-quote { margin: 14px 0 0; padding: 2px 0 2px 14px; border-left: 3px dashed var(--static); font-size: 17px; font-style: italic; line-height: 1.45; }
 .sh-warn { margin-top: 12px; font-size: 14px; color: var(--static); line-height: 1.45; }
 .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; margin: 18px 0 20px; padding: 14px 0; border-top: 1px solid var(--line-2); border-bottom: 1px solid var(--line-2); }
+.sh-cams { display: grid; gap: 10px; margin: 18px 0 0; }
+.sh-cams figure { margin: 0; }
+.sh-cams img { display: block; width: 100%; border-radius: 10px; background: var(--line-2); min-height: 120px; }
+.sh-cams figcaption { font-size: 13px; color: var(--ink-3); margin-top: 4px; }
+.tag.units { color: var(--ink-2); border: 1.5px solid var(--line-2); height: 21px; }
 .facts dt { font-size: 13px; color: var(--ink-3); }
 .facts dd { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .sh-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 10px; }
@@ -776,6 +783,7 @@ details.me[open] summary { margin-bottom: 4px; }
         <button class="chip filter-btn cat-fire" data-filter="fire"><i class="sw"></i>Fire <span class="n"></span></button>
         <button class="chip filter-btn cat-police" data-filter="police"><i class="sw"></i>Police <span class="n"></span></button>
         <button class="chip filter-btn cat-medical" data-filter="medical"><i class="sw"></i>EMS <span class="n"></span></button>
+        <button class="chip filter-btn cat-traffic" data-filter="traffic" id="chip-traffic" hidden><i class="sw"></i>Highways <span class="n"></span></button>
         <button class="chip filter-btn cat-weather" data-filter="weather" id="chip-weather" hidden><i class="sw"></i>Weather <span class="n"></span></button>
         <button class="chip filter-btn is-scanner" data-filter="scanner" id="chip-scanner" hidden><i class="sw dash"></i>Scanner <span class="n"></span></button>
       </div>
@@ -819,6 +827,7 @@ details.me[open] summary { margin-bottom: 4px; }
       <span class="cat-police"><i></i>Police</span>
       <span class="cat-medical"><i></i>EMS</span>
       <span class="cat-other"><i></i>Other</span>
+      <span class="cat-traffic" id="legend-traffic" hidden><i></i>Highways</span>
       <span class="is-scanner" id="legend-scanner" hidden><i></i>Scanner</span>
     </div>
     <button class="locate-btn" id="locate-btn" aria-label="Center on my location" onclick="centerOnMe()" data-ico="locate"></button>
@@ -949,13 +958,14 @@ details.me[open] summary { margin-bottom: 4px; }
 
     <div class="note" id="alert-status">Checking notification support…</div>
     <button class="btn btn-primary btn-block" id="alerts-toggle-btn" onclick="toggleAlertsEnabled()">Turn on alerts</button>
-    <p class="hint">While STRINGER is open it checks the feed every 2 minutes and notifies you about new calls that match these rules. With a push server connected, the same rules reach you when the app is closed.<span id="ios-install-note" hidden> On iPhone, add STRINGER to your Home Screen first: tap Share, then Add to Home Screen.</span></p>
+    <p class="hint">While STRINGER is open it checks the feed every minute or two and notifies you about new calls that match these rules. With a push server connected, the same rules reach you when the app is closed.<span id="ios-install-note" hidden> On iPhone, add STRINGER to your Home Screen first: tap Share, then Add to Home Screen.</span></p>
 
     <h2 class="group-title">Alert me about</h2>
     <div class="group">
       <button class="switch-row" role="switch" data-pref="fire" onclick="togglePref('fire', this)"><span class="rt"><b>Fire</b><small>Building, car, brush and trash fires</small></span><span class="switch"></span></button>
       <button class="switch-row" role="switch" data-pref="police" onclick="togglePref('police', this)"><span class="rt"><b>Police and violence</b><small>Scenes of violence from Seattle Fire, plus police calls from your scanner</small></span><span class="switch"></span></button>
       <button class="switch-row" role="switch" data-pref="medical" onclick="togglePref('medical', this)"><span class="rt"><b>EMS</b><small>High volume, and rarely sellable</small></span><span class="switch"></span></button>
+      <button class="switch-row" role="switch" data-pref="traffic" onclick="togglePref('traffic', this)"><span class="rt"><b>Highway crashes</b><small>From WSDOT, within 30 miles of Seattle. Needs your STRINGER server with a WSDOT code.</small></span><span class="switch"></span></button>
       <button class="switch-row" role="switch" data-pref="scanner" onclick="togglePref('scanner', this)"><span class="rt"><b>My scanner (unverified)</b><small>Transcribed SPD dispatch that matches these rules. Push while closed needs the scanner added to your push server.</small></span><span class="switch"></span></button>
       <button class="switch-row" role="switch" data-pref="p1Only" onclick="togglePref('p1Only', this)"><span class="rt"><b>P1 calls only</b><small>Just the big ones: building fires, major violence, rescues, mass-casualty calls</small></span><span class="switch"></span></button>
     </div>
@@ -997,7 +1007,7 @@ details.me[open] summary { margin-bottom: 4px; }
       <label class="field" style="margin-bottom:6px"><span>Push server address</span>
         <input type="url" id="push-server-url" placeholder="https://your-push-server.example" autocomplete="off" autocapitalize="off" spellcheck="false" onchange="setPushServer(this.value)">
       </label>
-      <p class="hint" style="margin:0">Background alerts come from your STRINGER push server (server/README.md in the repo). It gets your alert rules and last known location, and measures distance from where you last had the app open.</p>
+      <p class="hint" style="margin:0">The same server also gives STRINGER faster fire calls, units sent and highway alerts. Setup is in server/README.md in the repo. It gets your alert rules and last known location, and measures distance from where you last had the app open.</p>
       <button class="btn btn-line btn-block" id="push-test-btn" onclick="sendTestPush()" style="margin-top:12px;display:none">Send test push</button>
     </div>
 
@@ -1198,6 +1208,8 @@ let swReg = null;
 let seededFeeds = new Set(); // feeds whose first fetch has seeded the seen-list
 let sfdIncidents = [];
 let scannerIncidents = [];
+let wsdotIncidents = [];   // WSDOT highway alerts, from your STRINGER server
+let wsdotAt = 0;
 let nwsIncidents = [];     // National Weather Service alerts (sources.js normalizeNWS)
 let sfdLagMin = null;     // minutes since the newest city call (feed stall check)
 let sfdEmpty = false;
@@ -1210,6 +1222,7 @@ let alertPrefs = Object.assign({
   fire: true,
   police: true,
   medical: false,
+  traffic: false,
   scanner: false,
   p1Only: false,
   radius: 0,
@@ -1237,7 +1250,7 @@ const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) ||
 const isStandalone = window.navigator.standalone === true ||
   window.matchMedia('(display-mode: standalone)').matches;
 
-const CAT_NAME = { fire: 'Fire', police: 'Police', medical: 'EMS', weather: 'Weather', other: 'Other' };
+const CAT_NAME = { fire: 'Fire', police: 'Police', medical: 'EMS', weather: 'Weather', traffic: 'Highway', other: 'Other' };
 
 // ── ASSIGNMENT DESKS ──
 const STATIONS = [
@@ -1514,24 +1527,55 @@ function isRoutine(i) {
 }
 
 function getTypeEmoji(cat) {
-  const map = { fire: '🔥', police: '🚔', medical: '🚑', weather: '⛈️', other: '📍' };
+  const map = { fire: '🔥', police: '🚔', medical: '🚑', weather: '⛈️', traffic: '🚗', other: '📍' };
   return map[cat] || '📍';
 }
 
 // ── LIVE FEED FETCH ──
+// Your STRINGER server (server/) reads the Fire Department's live page, which
+// is faster and lists units, plus WSDOT highway alerts. A browser can't read
+// either one directly. Without a server, or if it stops answering, the app
+// uses the city's open-data copy.
+let serverFeed = false; // is the fire list on screen from the server's live page?
+async function fetchServerFeed() {
+  const server = getPushServer();
+  if (!server) return null;
+  try {
+    const res = await fetch(server + '/feed.json', { cache: 'no-store', signal: AbortSignal.timeout(8000) });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    const recent = part => part && Date.now() - new Date(part.at) < 5 * 60000;
+    if (recent(data.wsdot) && Array.isArray(data.wsdot.incidents)) {
+      wsdotIncidents = data.wsdot.incidents.map(i => ({ ...i, time: i.time ? new Date(i.time) : null, raw: {} }));
+      wsdotAt = Date.now();
+      checkForAlerts(wsdotIncidents, 'wsdot');
+    }
+    return recent(data.sfd) && data.sfd.livePage && Array.isArray(data.sfd.rows) ? data.sfd.rows : null;
+  } catch (e) {
+    console.log('Server feed failed, using open data:', e);
+    return null;
+  }
+}
+
 async function fetchSFD() {
   // Seattle Fire Real-Time 911 (data.seattle.gov kzjm-xkqj): last 6 hours.
   // Parsing rules (Seattle time, call types, addresses) live in sources.js,
   // shared with the push server.
-  const res = await fetch(StringerSources.sfdFeedUrl({ hours: 6, limit: 200 }), { cache: 'no-store' });
-  if (!res.ok) throw new Error('SFD fetch failed');
-  const rows = await res.json();
+  let rows = await fetchServerFeed();
+  serverFeed = !!rows;
+  // Old highway alerts are worse than none
+  if (!getPushServer() || Date.now() - wsdotAt > 15 * 60000) wsdotIncidents = [];
+  if (!rows) {
+    const res = await fetch(StringerSources.sfdFeedUrl({ hours: 6, limit: 200 }), { cache: 'no-store' });
+    if (!res.ok) throw new Error('SFD fetch failed');
+    rows = await res.json();
+  }
   const incidents = StringerSources.normalizeSFD(rows);
   // Keep a copy so the next launch shows calls at once, and so a phone with
   // no signal still has the last list (marked with its age)
   try {
-    const keep = rows.map(({ address, type, datetime, latitude, longitude, incident_number }) =>
-      ({ address, type, datetime, latitude, longitude, incident_number }));
+    const keep = rows.map(({ address, type, datetime, latitude, longitude, incident_number, units }) =>
+      ({ address, type, datetime, latitude, longitude, incident_number, units }));
     localStorage.setItem('stringer_last_sfd', JSON.stringify({ at: Date.now(), rows: keep }));
   } catch (e) { /* storage full or blocked: not critical */ }
   return incidents;
@@ -1586,7 +1630,7 @@ function liveStatusText() {
   // The city feed sometimes stalls; say so instead of looking live
   if (sfdEmpty) return 'Feed may be stalled';
   if (sfdLagMin != null && sfdLagMin > 45) return 'Feed delayed ' + lagText();
-  return lastFetchTime ? 'Updated ' + clockTime(lastFetchTime) : 'Checking Seattle Fire 911…';
+  return lastFetchTime ? (serverFeed ? 'Live ' : 'Updated ') + clockTime(lastFetchTime) : 'Checking Seattle Fire 911…';
 }
 function lagText() { return sfdLagMin < 120 ? sfdLagMin + 'm' : Math.round(sfdLagMin / 60) + 'h'; }
 function feedLooksStalled() { return sfdEmpty || (sfdLagMin != null && sfdLagMin > 45); }
@@ -1652,7 +1696,7 @@ function flagNewP1() {
 function mergeIncidents() {
   // One card per item even if a feed repeats one
   const seen = new Set();
-  allIncidents = sfdIncidents.concat(scannerIncidents, nwsIncidents)
+  allIncidents = sfdIncidents.concat(scannerIncidents, nwsIncidents, wsdotIncidents)
     .filter(i => !seen.has(i.id) && seen.add(i.id))
     .sort((a, b) => (b.time || 0) - (a.time || 0));
   incidentById = new Map(allIncidents.map(i => [i.id, i]));
@@ -1806,7 +1850,7 @@ function applyScannerSetupLink() {
 
 // ── FEED RENDERING ──
 function matchesFilter(i, f) {
-  if (f === 'fire' || f === 'police' || f === 'medical' || f === 'weather') return i.category === f;
+  if (f === 'fire' || f === 'police' || f === 'medical' || f === 'weather' || f === 'traffic') return i.category === f;
   if (f === 'priority1') return i.priority === 1 && !i.scanner;
   if (f === 'scanner') return i.source === 'SCANNER';
   return true;
@@ -1822,6 +1866,7 @@ function callRowHtml(i, isNew) {
 
   const tags = [];
   if (i.priority === 1 && !i.scanner) tags.push('<span class="tag p1">P1</span>');
+  if (i.units && i.units.length >= 6) tags.push(`<span class="tag units">${i.units.length} units</span>`);
   if (i.scanner) {
     tags.push('<span class="tag unv">Unverified</span>');
     if (i.scanner.emergency) tags.push('<span class="tag emerg">Emergency</span>');
@@ -1893,6 +1938,7 @@ function emptyHtml() {
   if (currentFilter === 'priority1') {
     return '<div class="empty"><b>No P1 calls in the feed.</b>Shootings, structure fires, pursuits and fatal crashes land here first.</div>';
   }
+  if (currentFilter === 'traffic') return '<div class="empty"><b>No highway alerts near Seattle right now.</b>Crashes and closures from WSDOT show up here.</div>';
   if (currentFilter === 'weather') return '<div class="empty"><b>No weather alerts for Seattle right now.</b>National Weather Service warnings and advisories show up here when they’re issued.</div>';
   const label = { fire: 'fire', police: 'police', medical: 'EMS' }[currentFilter] || '';
   return `<div class="empty"><b>No ${label} calls right now.</b>The feed covers the last 6 hours.</div>`;
@@ -1911,6 +1957,8 @@ function renderIncidents() {
     chip.setAttribute('aria-pressed', f === currentFilter ? 'true' : 'false');
   });
   document.getElementById('chip-scanner').hidden = !scannerCfg.url;
+  document.getElementById('chip-traffic').hidden = !wsdotIncidents.length && currentFilter !== 'traffic';
+  document.getElementById('legend-traffic').hidden = !wsdotIncidents.length;
   document.getElementById('chip-weather').hidden = !nwsIncidents.length && currentFilter !== 'weather';
 
   let filtered = allIncidents.filter(i => matchesFilter(i, currentFilter));
@@ -1931,7 +1979,7 @@ function renderIncidents() {
     leadSlot.innerHTML = '';
   }
 
-  if (!sfdDown && sfdLagMin != null && sfdLagMin > 45 && currentFilter !== 'scanner' && currentFilter !== 'weather') {
+  if (!sfdDown && sfdLagMin != null && sfdLagMin > 45 && currentFilter !== 'scanner' && currentFilter !== 'weather' && currentFilter !== 'traffic') {
     leadSlot.insertAdjacentHTML('afterbegin', `<div class="quiet warn"><b>Seattle Fire’s feed looks delayed.</b> The newest call is ${sfdLagMin < 120 ? sfdLagMin + ' minutes' : Math.round(sfdLagMin / 60) + ' hours'} old, which is unusual at any hour. New calls may be missing until the city catches up.</div>`);
   }
 
@@ -2027,12 +2075,19 @@ function openIncident(id) {
     ['Issued', clockTime(i.time)],
     ['Ends', endsText],
   ] : [
-    ['Dispatched', clockTime(i.time)],
+    [i.source === 'WSDOT' ? 'Started' : 'Dispatched', clockTime(i.time)],
     ['Age', ageLong(i.time)],
     ['Distance', d != null ? formatDist(d) : (coordsOf(i) ? 'Location off' : 'No location')],
     sc ? ['Channel', 'SPD ' + (sc.channel || '?') + (sc.duration ? ', ' + Math.round(sc.duration) + ' sec' : '')]
+       : i.source === 'WSDOT' ? ['Traffic impact', i.impact || 'Not given']
        : ['Incident', (i.raw && i.raw.incident_number) || 'Not given'],
+    ...(serverFeed && i.active != null ? [['Status', i.active ? 'Active' : 'Closed']] : []),
+    ...(i.units && i.units.length ? [['Units sent (' + i.units.length + ')', i.units.join(' ')]] : []),
   ];
+  const cams = ((i.raw && i.raw.cameras) || i.cameras || []).filter(c => /^https:\/\//.test(c.image));
+  const camBlock = cams.length ? `<div class="sh-cams">${cams.map(c => `<figure>
+      <img src="${esc(c.image + (c.image.includes('?') ? '&' : '?') + 't=' + Math.floor(Date.now() / 60000))}" alt="Highway camera: ${esc(c.title)}" referrerpolicy="no-referrer">
+      <figcaption>${esc(c.title)}. Camera image provided by ${esc(c.owner || 'WSDOT')}${c.owner ? ' via WSDOT' : ''}.</figcaption></figure>`).join('')}</div>` : '';
   const sourceBlock = src.verified ? `<div class="sh-source">${ico('check')}<p><b>${esc(src.name)}</b>${esc(src.note)}</p></div>` : '';
 
   document.getElementById('sheet-body').innerHTML = `
@@ -2049,6 +2104,7 @@ function openIncident(id) {
       <button class="btn btn-quiet" data-act="pitch">${ico('send')}Pitch</button>
       <button class="btn btn-quiet" data-act="log">${ico('ledger')}Log</button>
     </div>
+    ${camBlock}
     ${sourceBlock}
     <div class="sh-foot">
       ${nws ? `<a class="text-btn" href="${esc(src.url)}" target="_blank" rel="noopener">Open NWS Seattle</a>` : '<button class="text-btn" data-act="copy">Copy address</button>'}
@@ -2544,7 +2600,8 @@ function incidentMatchesPrefs(incident) {
   if (alertPrefs.p1Only && incident.priority !== 1) return false;
   // "Other" covers rescues, gas leaks, crashes and alarms: only its P1 calls
   // (extrications, water rescues, major gas leaks…) alert. Same rule on the push server.
-  const catOk = { fire: alertPrefs.fire, police: alertPrefs.police, medical: alertPrefs.medical, other: incident.priority === 1 };
+  const catOk = { fire: alertPrefs.fire, police: alertPrefs.police, medical: alertPrefs.medical, other: incident.priority === 1,
+    traffic: alertPrefs.traffic && !!incident.crash }; // highways: crashes only
   if (!catOk[incident.category]) return false;
   const c = coordsOf(incident);
   // No coordinates → alert anyway rather than risk missing a P1
@@ -2705,6 +2762,7 @@ function setPushServer(val) {
   if (old && old !== v) pushUnsubscribe(old);
   pushState = { status: 'idle', message: '' };
   if (v && alertPrefs.enabled) syncPush(); else renderPushStatus();
+  fetchAllFeeds(); // the same server supplies the faster fire feed and highway alerts
 }
 
 function urlB64ToUint8Array(b64) {
@@ -2737,8 +2795,8 @@ async function savePushConfigForSW(server, publicKey) {
 }
 
 function pushPrefs() {
-  const { fire, police, medical, scanner, p1Only, radius, quiet, quietStart, quietEnd } = alertPrefs;
-  return { fire, police, medical, scanner, p1Only, radius, quiet, quietStart, quietEnd };
+  const { fire, police, medical, traffic, scanner, p1Only, radius, quiet, quietStart, quietEnd } = alertPrefs;
+  return { fire, police, medical, traffic, scanner, p1Only, radius, quiet, quietStart, quietEnd };
 }
 
 function pushTimeZone() {
@@ -2968,7 +3026,10 @@ function init() {
   setInterval(fetchNWS, 10 * 60 * 1000);
   // The city updates its feed about every 5 minutes; checking every 2 keeps
   // the worst-case delay down without hammering it.
-  setInterval(fetchAllFeeds, 2 * 60 * 1000);
+  // Your own server has the live page, which changes every minute.
+  setInterval(() => {
+    if (getPushServer() || !lastFetchTime || Date.now() - lastFetchTime > 110 * 1000) fetchAllFeeds();
+  }, 60 * 1000);
   setInterval(fetchScanner, 60 * 1000);
   // Keep "12m" ages honest while the app sits open
   setInterval(() => {

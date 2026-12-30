@@ -45,6 +45,18 @@ try {
   lines.push(`- ❌ National Weather Service: ${e.message}`);
 }
 
+// The page the server reads for faster fire calls. The app still works without
+// it, but a layout change should show up here first.
+try {
+  const { fetchLivePage } = await import('../../server/src/sfd-live.js');
+  const calls = S.normalizeSFD(await fetchLivePage());
+  const lag = calls.length ? Math.round((Date.now() - calls[0].time) / 60000) : null;
+  lines.push(`- ✅ Seattle Fire live page: ${calls.length} calls today, ${calls.filter(c => c.active).length} active${lag == null ? '' : `, newest ${lag} min old`}.`);
+} catch (e) {
+  failed = true;
+  lines.push(`- ❌ Seattle Fire live page: ${e.message}`);
+}
+
 const text = lines.join('\n') + '\n';
 console.log(text);
 if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, text);

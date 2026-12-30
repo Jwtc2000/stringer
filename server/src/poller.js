@@ -1,20 +1,21 @@
-// One poll of the feeds (fire, plus your own scanner if configured): find
+// One poll of the feeds (fire, plus highways and your own scanner if configured): find
 // incidents we haven't seen, then push the ones each subscriber cares about.
 
 // Each feed is seeded on its own first poll, so adding a scanner to a
 // server that's been running for weeks doesn't blast its backlog either.
-const isScannerId = id => String(id).startsWith(SCANNER_ID_PREFIX);
-const feedOf = id => (isScannerId(id) ? 'scanner' : 'sfd');
+const feedOf = id => (String(id).startsWith(SCANNER_ID_PREFIX) ? 'scanner'
+  : String(id).startsWith(WSDOT_ID_PREFIX) ? 'wsdot' : 'sfd');
 
 import { incidentMatches, inQuietHours, formatAlert } from './matching.js';
 import { SCANNER_ID_PREFIX } from './scanner-feed.js';
+import { WSDOT_ID_PREFIX } from './wsdot.js';
 
 const PER_POLL_LIMIT = 3; // same as the app: top 3 individually, rest rolled up
 
 export async function pollOnce({ store, getIncidents, send, maxAgeMinutes = 30, now = new Date(), log = console }) {
   const incidents = await getIncidents();
   const all = incidents.filter(i => !store.isSeen(i.id));
-  const unseeded = new Set(['sfd', 'scanner'].filter(f => !store.hasSeenWhere(id => feedOf(id) === f)));
+  const unseeded = new Set(['sfd', 'wsdot', 'scanner'].filter(f => !store.hasSeenWhere(id => feedOf(id) === f)));
   store.markSeen(all.map(i => i.id));
 
   // A feed's first poll ever (or after the data folder was wiped) just seeds

@@ -6,7 +6,8 @@ It runs in the browser and installs to a phone's Home Screen.
 **Live app: <https://jwtc2000.github.io/stringer/>**
 
 - **Live**: Seattle Fire 911 calls and National Weather Service alerts, each
-  labeled with its source.
+  labeled with its source. With your own server: faster fire calls, the units
+  sent, and WSDOT highway crashes and cameras.
 - **Map**: the same incidents on a map, with your location.
 - **Pitch**: builds a pitch to send to a news desk.
 - **Log**: keeps track of your shoots.
@@ -16,7 +17,7 @@ It runs in the browser and installs to a phone's Home Screen.
 | Part | What it does | Docs |
 |---|---|---|
 | The app | A static web app with no build step: `index.html`, `sources.js` (feed rules) and `sw.js` (service worker) | This page |
-| Push server, in `server/` | Sends alerts to your phone while the app is closed | [server/README.md](server/README.md) |
+| Server, in `server/` | Faster fire calls, highway alerts, and alerts on your phone while the app is closed | [server/README.md](server/README.md) |
 | Scanner, in `scanner/` (optional) | Turns your own radio receiver into a feed of Seattle Police dispatch calls | [scanner/README.md](scanner/README.md), [hardware setup](scanner/SETUP.md) |
 
 The app works on its own. The push server and scanner are things you run

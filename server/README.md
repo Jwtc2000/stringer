@@ -1,6 +1,13 @@
-# STRINGER push server
+# STRINGER server
 
-Sends STRINGER incident alerts to your phone **while the app is closed**.
+Does two jobs:
+
+- gives the app **faster, fuller live feeds** than a browser can reach by itself
+  (see [Live feeds](#live-feeds));
+- sends STRINGER incident alerts to your phone **while the app is closed**.
+
+The feeds work without any push setup: skip step 1 and leave the VAPID
+settings empty, then start at step 2.
 
 The app on GitHub Pages is static, so it can only check the feed while it's open.
 This small Node server does the watching instead: it polls the Seattle Fire
@@ -71,8 +78,8 @@ the "BACKGROUND PUSH" section of `index.html`.
 
 | Variable | Default | |
 |---|---|---|
-| `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | required | from `npm run generate-keys` |
-| `VAPID_SUBJECT` | required | `mailto:you@…` |
+| `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | needed for push | from `npm run generate-keys` |
+| `VAPID_SUBJECT` | needed for push | `mailto:you@…` |
 | `ALLOWED_ORIGINS` | any | the app's origin, e.g. `https://jwtc2000.github.io` |
 | `PORT` | 8787 | |
 | `DATA_DIR` | `./data` | subscriptions + seen incidents (`state.json`) |
@@ -80,12 +87,15 @@ the "BACKGROUND PUSH" section of `index.html`.
 | `MAX_AGE_MINUTES` | 30 | don't alert on incidents older than this |
 | `SOCRATA_APP_TOKEN` | none | free token, avoids feed throttling |
 | `FEED_URL` | SFD `kzjm-xkqj`, last 6 hours | override for testing |
+| `SFD_LIVE_PAGE` | 1 | `0` uses only the slower open-data fire feed |
+| `WSDOT_ACCESS_CODE` | none | turns on highway alerts and cameras |
 | `MAX_SUBSCRIPTIONS` | 25 | |
 | `SCANNER_FEED_URL` / `SCANNER_API_KEY` | none | your own SPD scanner (see below) |
 
 ## API (used by the app)
 
 - `GET /health`, `GET /vapid-public-key`
+- `GET /feed.json` (live fire calls and highway alerts; public data only, never your scanner)
 - `POST /subscribe` `{ subscription, prefs, location?, timeZone? }` (create or update)
 - `POST /unsubscribe` `{ endpoint }`
 - `POST /test` `{ endpoint }`
@@ -103,6 +113,27 @@ the "BACKGROUND PUSH" section of `index.html`.
 - Phones the push service reports as gone (HTTP 404/410) are removed.
 - SPD has no public real-time feed anymore. Push covers fire/EMS, plus SPD
   dispatch from your own scanner if you set one up (next section).
+
+## Live feeds
+
+Put this server's address in the app under **Alerts → Alerts while STRINGER is
+closed**. The app then reads `GET /feed.json` once a minute, and goes back to
+the city's open-data feed by itself if the server stops answering.
+
+**Fire calls.** The server reads Seattle Fire's own
+[Real-Time 911 page](https://web.seattle.gov/sfd/realtime911/getRecsForDatePub.asp?action=Today&incDate=&rad1=des),
+which refreshes every minute and lists the units sent and whether a call is
+still open. It merges that with the open-data copy (`kzjm-xkqj`), which has map
+coordinates but runs several minutes behind. A call that has no coordinates yet
+is placed using past calls at the same address, or on the same block, so a pin
+can be off by part of a block for a few minutes. If either source is down, the
+other carries on; `/health` shows both.
+
+**Highways.** Request an access code by email at
+<https://wsdot.wa.gov/traffic/api/> and set `WSDOT_ACCESS_CODE`. The app gets
+crashes and other open incidents within 30 miles of Seattle (not planned road
+work), and calls within half a mile of a highway camera show its picture. Highway
+crash alerts are off until you turn them on in the Alerts tab, and are never P1.
 
 ## Your own SPD scanner (optional)
 
